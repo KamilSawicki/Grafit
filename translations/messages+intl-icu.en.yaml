@@ -25,6 +25,10 @@ home:
     empty: Select a note from the tree or create a new one.
     show_sidebar: Show note tree
     toggle_side_panel: Show side panel
+login:
+    submit: Sign in
+    subtitle: Accounts are created by the application administrator.
+    title: Sign in
 not_found:
     back: Back to notes
     title: Page not found

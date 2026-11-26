@@ -1,3 +1,6 @@
+login:
+    username:
+        placeholder: e.g. anna
 note:
     css:
         placeholder: "h2 '{' color: … '}'"

@@ -1,0 +1,117 @@
+@use 'tokens';
+@use 'base';
+
+.login {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100%;
+    padding: 24px;
+    background: var(--color-bg-sunken);
+
+    &__container {
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        width: 100%;
+        max-width: 380px;
+    }
+
+    &__card {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+        padding: 28px;
+        border: 1px solid var(--color-border-subtle);
+        border-radius: var(--radius-lg);
+        background: var(--color-surface);
+    }
+
+    &__heading {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+    }
+
+    &__subtitle {
+        margin: 0;
+        color: var(--color-text-muted);
+        font-size: 13.5px;
+    }
+
+    &__error {
+        margin: 0;
+        color: var(--color-danger);
+        font-size: 13px;
+    }
+
+    &__submit {
+        height: 42px;
+        border: none;
+        border-radius: var(--radius-md);
+        background: var(--color-text);
+        color: var(--color-text-inverse);
+        font-weight: 500;
+        cursor: pointer;
+
+        &:hover {
+            background: var(--color-primary-hover);
+        }
+    }
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--font-mono);
+    font-weight: 600;
+
+    &__mark {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+        background: var(--color-text);
+        color: var(--color-text-inverse);
+    }
+
+    &__name {
+        font-size: 16px;
+        letter-spacing: -0.01em;
+    }
+}
+
+.field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+
+    &__label {
+        color: var(--color-text-secondary);
+        font-size: 12.5px;
+        font-weight: 500;
+    }
+}
+
+.input {
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    outline: none;
+    background: var(--color-surface);
+    color: var(--color-text);
+
+    &:focus {
+        border-color: var(--color-accent);
+    }
+}

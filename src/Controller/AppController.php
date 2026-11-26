@@ -8,9 +8,6 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
-/**
- * Serves the Vue application for every frontend path; routing happens in Vue.
- */
 final class AppController extends AbstractController
 {
     #[Route('/{path}', name: 'app', requirements: ['path' => '.*'], methods: ['GET'], priority: -100)]

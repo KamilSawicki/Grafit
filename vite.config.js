@@ -14,6 +14,7 @@ export default defineConfig({
         rollupOptions: {
             input: {
                 app: './assets/main.js',
+                login: './assets/login.js',
             },
         },
     },

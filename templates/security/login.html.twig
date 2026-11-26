@@ -1,0 +1,47 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'login.title'|trans }} · NotingApp{% endblock %}
+
+{% block stylesheets %}
+    {{ vite_entry_link_tags('login') }}
+{% endblock %}
+
+{% block javascripts %}
+    {{ vite_entry_script_tags('login') }}
+{% endblock %}
+
+{% block body %}
+    <main class="login">
+        <div class="login__container">
+            <div class="brand">
+                <span class="brand__mark">N</span>
+                <span class="brand__name">NotingApp</span>
+            </div>
+
+            <form method="post" class="login__card">
+                <div class="login__heading">
+                    <h1 class="login__title">{{ 'login.title'|trans }}</h1>
+                    <p class="login__subtitle">{{ 'login.subtitle'|trans }}</p>
+                </div>
+
+                <label class="field">
+                    <span class="field__label">{{ 'user.login.label'|trans({}, 'fields') }}</span>
+                    <input type="text" name="_username" value="{{ last_username }}" class="input" placeholder="{{ 'login.username.placeholder'|trans({}, 'fields') }}" autocomplete="username" required autofocus>
+                </label>
+
+                <label class="field">
+                    <span class="field__label">{{ 'user.password.label'|trans({}, 'fields') }}</span>
+                    <input type="password" name="_password" class="input" autocomplete="current-password" required>
+                </label>
+
+                {% if error %}
+                    <p class="login__error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
+                {% endif %}
+
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
+
+                <button type="submit" class="login__submit">{{ 'login.submit'|trans }}</button>
+            </form>
+        </div>
+    </main>
+{% endblock %}
