@@ -5,7 +5,7 @@ use App\Entity\User;
 use Doctrine\ORM\EntityManager;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Symfony\Component\PasswordHasher\Hasher\UserPasswordHasherInterface;
+use Symfony\Component\PasswordHasher\Hasher\PasswordHasherFactoryInterface;
 
 class LoginControllerTest extends WebTestCase
 {
@@ -26,11 +26,10 @@ class LoginControllerTest extends WebTestCase
         $em->flush();
 
         // Create a User fixture
-        /** @var UserPasswordHasherInterface $passwordHasher */
-        $passwordHasher = $container->get('security.user_password_hasher');
+        $hasherFactory = $container->get(PasswordHasherFactoryInterface::class);
 
         $user = (new User())->setUsername('anna');
-        $user->setPassword($passwordHasher->hashPassword($user, 'password'));
+        $user->setPassword($hasherFactory->getPasswordHasher($user)->hash('password'));
 
         $em->persist($user);
         $em->flush();

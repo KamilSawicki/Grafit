@@ -10,7 +10,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class AppController extends AbstractController
 {
-    #[Route('/{path}', name: 'app', requirements: ['path' => '.*'], methods: ['GET'], priority: -100)]
+    #[Route('/{path}', name: 'app', requirements: ['path' => '.*'], defaults: ['path' => ''], methods: ['GET'], priority: -100)]
     public function __invoke(Request $request, FrontendTranslations $translations): Response
     {
         return $this->render('app.html.twig', [

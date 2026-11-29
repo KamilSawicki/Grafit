@@ -2,7 +2,10 @@
 
 namespace App\Tests\Controller;
 
+use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class AppControllerTest extends WebTestCase
@@ -10,7 +13,7 @@ final class AppControllerTest extends WebTestCase
     #[DataProvider('frontendPaths')]
     public function testServesVueAppForEveryFrontendPath(string $path): void
     {
-        $client = static::createClient();
+        $client = $this->createAuthenticatedClient();
         $client->request('GET', $path);
 
         self::assertResponseIsSuccessful();
@@ -25,7 +28,7 @@ final class AppControllerTest extends WebTestCase
 
     public function testEmbedsFrontendTranslationsForRequestLocale(): void
     {
-        $client = static::createClient();
+        $client = $this->createAuthenticatedClient();
         $crawler = $client->request('GET', '/');
 
         self::assertSelectorExists('html[lang="en"]');
@@ -41,5 +44,18 @@ final class AppControllerTest extends WebTestCase
         $client->request('POST', '/');
 
         self::assertResponseStatusCodeSame(405);
+    }
+
+    private function createAuthenticatedClient(): KernelBrowser
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+
+        $user = $em->getRepository(User::class)->findOneBy(['username' => 'app-test'])
+            ?? (new User())->setUsername('app-test')->setPassword('unused');
+        $em->persist($user);
+        $em->flush();
+
+        return $client->loginUser($user);
     }
 }
