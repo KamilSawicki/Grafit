@@ -49,7 +49,7 @@ const router = createRouter({
 });
 
 router.beforeEach((to) => {
-    if (to.matched.some((route) => route.meta.requiresAdmin) && !useUserStore().isAdmin) {
+    if (to.matched.some((route) => route.meta.requiresAdmin) && !useUserStore().user.isAdmin) {
         return { name: 'home' };
     }
 });

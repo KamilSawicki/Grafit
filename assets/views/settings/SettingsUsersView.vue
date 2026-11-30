@@ -6,7 +6,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import UserAvatar from '@/components/ui/UserAvatar.vue';
 import { formatDateTime, t } from '@/i18n';
-import { UserRole, useUserStore } from '@/stores/user';
+import { useUserStore } from '@/stores/user';
 import { useUsersStore } from '@/stores/users';
 
 const userStore = useUserStore();
@@ -69,7 +69,7 @@ async function deleteUser() {
                     </td>
                     <td class="users__login">{{ user.login }}</td>
                     <td>
-                        <span class="users__role" :class="{ 'users__role--admin': user.role === UserRole.ADMIN }">
+                        <span class="users__role" :class="{ 'users__role--admin': user.role === 'admin' }">
                             {{ $t(`user.roles.${user.role}`) }}
                         </span>
                     </td>

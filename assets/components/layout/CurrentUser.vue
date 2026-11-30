@@ -10,7 +10,7 @@ const userStore = useUserStore();
         <UserAvatar :name="userStore.user.name" />
         <div class="current-user__text">
             <span class="current-user__name">{{ userStore.user.name }}</span>
-            <span class="current-user__role">{{ $t(`user.roles.${userStore.user.role}`) }}</span>
+            <span class="current-user__login">{{ userStore.user.login }}</span>
         </div>
     </div>
 </template>
@@ -36,7 +36,7 @@ const userStore = useUserStore();
         white-space: nowrap;
     }
 
-    &__role {
+    &__login {
         color: var(--color-text-muted);
         font-size: 11.5px;
     }

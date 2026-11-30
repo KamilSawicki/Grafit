@@ -6,7 +6,6 @@ import BaseInput from '@/components/ui/BaseInput.vue';
 import FormField from '@/components/ui/FormField.vue';
 import SegmentedControl from '@/components/ui/SegmentedControl.vue';
 import { t } from '@/i18n';
-import { UserRole } from '@/stores/user';
 import { useUsersStore } from '@/stores/users';
 
 const props = defineProps({
@@ -24,15 +23,15 @@ const isNew = computed(() => props.user === null);
 const form = ref({
     name: props.user?.name ?? '',
     login: props.user?.login ?? '',
-    role: props.user?.role ?? UserRole.USER,
+    role: props.user?.role ?? 'user',
     password: '',
     passwordRepeat: '',
 });
 const error = ref('');
 
 const roleOptions = [
-    { value: UserRole.USER, label: t('user.roles.user') },
-    { value: UserRole.ADMIN, label: t('user.roles.admin') },
+    { value: 'user', label: t('user.roles.user') },
+    { value: 'admin', label: t('user.roles.admin') },
 ];
 
 function validate() {

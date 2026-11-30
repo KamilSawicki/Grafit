@@ -5,5 +5,22 @@ import router from './router';
 import i18n from './i18n';
 import './styles/fonts.js';
 import './styles/main.scss';
+import { useUserStore } from './stores/user';
+import UnavailableView from './views/UnavailableView.vue';
 
-createApp(App).use(createPinia()).use(router).use(i18n).mount('#app');
+async function start() {
+    const pinia = createPinia();
+
+    try {
+        await useUserStore(pinia).load();
+    } catch (error) {
+        console.error(error);
+        createApp(UnavailableView).use(i18n).mount('#app');
+
+        return;
+    }
+
+    createApp(App).use(pinia).use(router).use(i18n).mount('#app');
+}
+
+start();

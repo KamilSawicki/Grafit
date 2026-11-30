@@ -126,6 +126,10 @@ sidebar:
     new_root_note: New top-level note
     settings: Settings
     tree_label: Note tree
+unavailable:
+    message: NotingApp could not load your data. Try again in a moment.
+    retry: Try again
+    title: Temporarily unavailable
 user:
     roles:
         admin: Administrator

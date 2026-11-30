@@ -62,7 +62,9 @@ function createNote() {
 
         <footer class="sidebar__footer">
             <CurrentUser class="sidebar__user" />
-            <BaseButton v-if="userStore.isAdmin" :to="{ name: 'settings' }">{{ $t('sidebar.settings') }}</BaseButton>
+            <BaseButton v-if="userStore.user.isAdmin" :to="{ name: 'settings' }">
+                {{ $t('sidebar.settings') }}
+            </BaseButton>
             <BaseButton v-else href="/logout">{{ $t('settings.logout') }}</BaseButton>
         </footer>
     </aside>
