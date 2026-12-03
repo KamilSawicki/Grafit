@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import CodeEditor from '@/components/ui/CodeEditor.vue';
 import { t } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
 import { useStylesStore } from '@/stores/styles';
@@ -75,12 +76,13 @@ const noteRules = computed(() => t('note_css.rules', { count: countCssRules(note
                 </BaseButton>
             </div>
             <pre v-if="previewedLevel === level.number" class="note-css__code">{{ level.previewCss }}</pre>
-            <textarea
+            <CodeEditor
                 v-if="editedLevel === level.number"
-                v-model="draft"
                 class="note-css__editor note-css__editor--inline"
+                language="css"
+                :value="draft"
                 :aria-label="level.name"
-                spellcheck="false"
+                @input="draft = $event.target.value"
             />
         </div>
 
@@ -92,12 +94,12 @@ const noteRules = computed(() => t('note_css.rules', { count: countCssRules(note
                     <span class="note-css__details">{{ $t('note_css.optional', { rules: noteRules }) }}</span>
                 </div>
             </div>
-            <textarea
+            <CodeEditor
                 class="note-css__editor"
+                language="css"
                 :value="noteStore.note.css"
                 :aria-label="$t('note_css.level.note')"
                 :placeholder="$t('note.css.placeholder', {}, 'fields')"
-                spellcheck="false"
                 @input="noteStore.updateCss($event.target.value)"
             />
         </div>
@@ -203,14 +205,12 @@ const noteRules = computed(() => t('note_css.rules', { count: countCssRules(note
 
     &__editor {
         min-height: 120px;
-        padding: 10px 12px;
-        border: none;
-        outline: none;
         background: transparent;
         font-family: var(--font-mono);
         font-size: 12.5px;
         line-height: 1.6;
-        resize: vertical;
+        --code-editor-padding: 10px 12px;
+        --code-editor-resize: vertical;
 
         &--inline {
             border-top: 1px solid var(--color-border-subtle);

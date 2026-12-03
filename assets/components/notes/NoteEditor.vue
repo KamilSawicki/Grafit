@@ -1,12 +1,14 @@
 <script setup>
-import { nextTick, useTemplateRef } from 'vue';
+import { computed, nextTick, useTemplateRef } from 'vue';
+import CodeEditor from '@/components/ui/CodeEditor.vue';
 import { COMMANDS, continueList } from '@/editor/commands';
 import { useNoteStore } from '@/stores/note';
 
 const SHORTCUTS = { b: 'bold', i: 'italic' };
 
 const noteStore = useNoteStore();
-const textarea = useTemplateRef('textarea');
+const editor = useTemplateRef('editor');
+const textarea = computed(() => editor.value?.element);
 
 async function apply(change) {
     const element = textarea.value;
@@ -57,12 +59,12 @@ defineExpose({ run });
 </script>
 
 <template>
-    <textarea
-        ref="textarea"
+    <CodeEditor
+        ref="editor"
         class="note-editor"
+        language="markdown"
         :value="noteStore.note.content"
         :aria-label="$t('note.editor_label')"
-        spellcheck="false"
         @input="noteStore.updateContent($event.target.value)"
         @keydown="onKeydown"
     />
@@ -72,16 +74,12 @@ defineExpose({ run });
     flex: 1;
     min-width: 0;
     min-height: 0;
-    margin: 0;
-    padding: 24px 28px;
-    border: none;
-    outline: none;
     background: var(--color-editor-bg);
     color: var(--color-text);
     font-family: var(--font-mono);
     font-size: 13.5px;
     line-height: 1.7;
-    resize: none;
     tab-size: 4;
+    --code-editor-padding: 24px 28px;
 }
 </style>

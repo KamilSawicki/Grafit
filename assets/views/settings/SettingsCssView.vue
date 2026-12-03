@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue';
 import PageHeader from '@/components/layout/PageHeader.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import CodeEditor from '@/components/ui/CodeEditor.vue';
 import { useStylesStore } from '@/stores/styles';
 
 const stylesStore = useStylesStore();
@@ -24,7 +25,13 @@ async function save() {
             </template>
         </PageHeader>
 
-        <textarea v-model="draft" class="system-css" :aria-label="$t('settings.css.title')" spellcheck="false" />
+        <CodeEditor
+            class="system-css"
+            language="css"
+            :value="draft"
+            :aria-label="$t('settings.css.title')"
+            @input="draft = $event.target.value"
+        />
     </div>
 </template>
 
@@ -39,18 +46,17 @@ async function save() {
 
 .system-css {
     min-height: 480px;
-    padding: 12px 14px;
     border: 1px solid var(--color-border);
     border-radius: var(--radius-md);
-    outline: none;
     background: var(--color-surface);
     color: var(--color-text);
     font-family: var(--font-mono);
     font-size: 12.5px;
     line-height: 1.6;
-    resize: vertical;
+    --code-editor-padding: 12px 14px;
+    --code-editor-resize: vertical;
 
-    &:focus {
+    &:focus-within {
         border-color: var(--color-border-hover);
     }
 }
