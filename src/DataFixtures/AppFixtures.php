@@ -11,9 +11,9 @@ class AppFixtures extends Fixture
     public function load(ObjectManager $manager): void
     {
         $user = new User()
-            ->setUsername('admin')
-            ->setFullname('Administrator')
-            ->setRoles(['USER_ROLE', 'ROLE_ADMIN'])
+            ->setLogin('admin')
+            ->setName('Administrator')
+            ->setRoles(['ROLE_USER', 'ROLE_ADMIN'])
             ->setPassword('$2y$13$6Cg5ys8YVPYXWvbZ.Em2jumJSSyMe/FNTIzacTL.SzujDYWyig11y'); //admin
         $manager->persist($user);
 

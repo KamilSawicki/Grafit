@@ -9,7 +9,7 @@ use Symfony\Component\Security\Core\User\UserInterface;
 
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: '`user`')]
-#[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_USERNAME', fields: ['username'])]
+#[ORM\UniqueConstraint(name: 'UNIQ_IDENTIFIER_LOGIN', fields: ['login'])]
 class User implements UserInterface, PasswordAuthenticatedUserInterface
 {
     #[ORM\Id]
@@ -18,10 +18,10 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     private ?int $id = null;
 
     #[ORM\Column(length: 180)]
-    private ?string $username = null;
+    private ?string $login = null;
 
     #[ORM\Column(length: 180)]
-    private ?string $fullname = null;
+    private ?string $name = null;
 
     /**
      * @var list<string> The user roles
@@ -40,26 +40,26 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         return $this->id;
     }
 
-    public function getUsername(): ?string
+    public function getLogin(): ?string
     {
-        return $this->username;
+        return $this->login;
     }
 
-    public function setUsername(string $username): static
+    public function setLogin(string $login): static
     {
-        $this->username = $username;
+        $this->login = $login;
 
         return $this;
     }
 
-    public function getFullname(): ?string
+    public function getName(): ?string
     {
-        return $this->fullname;
+        return $this->name;
     }
 
-    public function setFullname(string $fullname): static
+    public function setName(string $name): static
     {
-        $this->fullname = $fullname;
+        $this->name = $name;
 
         return $this;
     }
@@ -71,7 +71,7 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
      */
     public function getUserIdentifier(): string
     {
-        return (string) $this->username;
+        return (string) $this->login;
     }
 
     /**

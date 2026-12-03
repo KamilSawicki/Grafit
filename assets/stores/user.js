@@ -13,14 +13,14 @@ export const useUserStore = defineStore('user', () => {
     async function load() {
         const { data } = await api.get('/me');
 
-        if (typeof data?.fullname !== 'string' || typeof data.username !== 'string') {
+        if (typeof data?.name !== 'string' || typeof data.login !== 'string') {
             throw new Error('Unexpected user response');
         }
 
         user.value = {
             id: data.id,
-            name: data.fullname,
-            login: data.username,
+            name: data.name,
+            login: data.login,
             isAdmin: data.isAdmin === true,
         };
     }

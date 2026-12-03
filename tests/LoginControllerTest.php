@@ -28,7 +28,7 @@ class LoginControllerTest extends WebTestCase
         // Create a User fixture
         $hasherFactory = $container->get(PasswordHasherFactoryInterface::class);
 
-        $user = (new User())->setUsername('anna');
+        $user = (new User())->setLogin('anna');
         $user->setPassword($hasherFactory->getPasswordHasher($user)->hash('password'));
 
         $em->persist($user);

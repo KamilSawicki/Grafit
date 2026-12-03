@@ -51,8 +51,8 @@ final class AppControllerTest extends WebTestCase
         $client = static::createClient();
         $em = static::getContainer()->get(EntityManagerInterface::class);
 
-        $user = $em->getRepository(User::class)->findOneBy(['username' => 'app-test'])
-            ?? (new User())->setUsername('app-test')->setPassword('unused');
+        $user = $em->getRepository(User::class)->findOneBy(['login' => 'app-test'])
+            ?? (new User())->setLogin('app-test')->setPassword('unused');
         $em->persist($user);
         $em->flush();
 

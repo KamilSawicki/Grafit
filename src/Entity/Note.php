@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Entity;
+
+use App\Entity\Utils\Auditable;
+use App\Entity\Utils\AuditableInterface;
+use App\Entity\Utils\Timestamptable;
+use App\Entity\Utils\TimestamptableInterface;
+use App\Entity\Utils\UserFk;
+use App\Entity\Utils\UserFkInterface;
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Mapping as ORM;
+use \Doctrine\Common\Collections\Collection;
+
+#[ORM\Entity]
+#[ORM\Table(name: 'notes')]
+class Note implements AuditableInterface, TimestamptableInterface, UserFkInterface
+{
+    use Timestamptable, Auditable, UserFk;
+
+    #[ORM\Column]
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    public int $id;
+
+    #[ORM\ManyToOne]
+    public ?Note $parent = null;
+
+    #[ORM\OneToMany(self::class, mappedBy: 'parent')]
+    public Collection $subs;
+
+    #[ORM\Column]
+    public string $title;
+
+    #[ORM\Column(type: Types::TEXT)]
+    public string $content;
+
+    #[ORM\Column]
+    public string $hash;
+
+    #[ORM\Column]
+    public bool $autosave = false;
+
+    #[ORM\Column(options: ['default' => 'full'])]
+    public string $aiAccess = 'full';
+}
