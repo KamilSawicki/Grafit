@@ -16,7 +16,7 @@ async function start() {
     try {
         await useUserStore(pinia).load();
         await useNotesStore(pinia).load();
-        await useStylesStore(pinia).loadUserCss();
+        await useStylesStore(pinia).load();
     } catch (error) {
         console.error(error);
         createApp(UnavailableView).use(i18n).mount('#app');

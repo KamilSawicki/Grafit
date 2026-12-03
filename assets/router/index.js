@@ -38,6 +38,11 @@ const router = createRouter({
                     name: 'settings-users',
                     component: () => import('@/views/settings/SettingsUsersView.vue'),
                 },
+                {
+                    path: 'css',
+                    name: 'settings-css',
+                    component: () => import('@/views/settings/SettingsCssView.vue'),
+                },
             ],
         },
         {

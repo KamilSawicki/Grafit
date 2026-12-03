@@ -107,6 +107,10 @@ related:
     top_level: top level
 settings:
     back: ← Notes
+    css:
+        description: Base styles for every note of every user. Each user's own CSS and the note's CSS override them.
+        save: Save
+        title: System CSS
     logout: Log out
     title: Settings
     users:

@@ -2,8 +2,11 @@
 import { computed } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { t } from '@/i18n';
+import { useStylesStore } from '@/stores/styles';
 import { useUsersStore } from '@/stores/users';
+import { countCssRules } from '@/utils/scopeCss';
 
+const stylesStore = useStylesStore();
 const usersStore = useUsersStore();
 
 const items = computed(() => [
@@ -11,6 +14,11 @@ const items = computed(() => [
         to: { name: 'settings-users' },
         label: t('settings.users.title'),
         description: t('settings.users.nav_description', { count: usersStore.users.length }),
+    },
+    {
+        to: { name: 'settings-css' },
+        label: t('settings.css.title'),
+        description: t('note_css.rules', { count: countCssRules(stylesStore.appCss) }),
     },
 ]);
 </script>
