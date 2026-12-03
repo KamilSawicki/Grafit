@@ -16,8 +16,8 @@ const notesStore = useNotesStore();
 const userStore = useUserStore();
 const query = ref('');
 
-function createNote() {
-    const note = notesStore.create(t('note.default_title'));
+async function createNote() {
+    const note = await notesStore.create(t('note.default_title'));
 
     query.value = '';
     router.push({ name: 'note', params: { id: note.id } });

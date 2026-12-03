@@ -38,7 +38,10 @@ watch(
     () => props.id,
     async (id) => {
         notesStore.select(id);
-        await noteStore.load(id);
+
+        if (notesStore.find(id)) {
+            await noteStore.load(id);
+        }
     },
     { immediate: true },
 );

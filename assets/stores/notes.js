@@ -1,27 +1,14 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
+import api from '@/api/client';
 
 export const AiAccess = Object.freeze({
     FULL: 'full',
     DENY: 'deny',
 });
 
-const SAMPLE_NOTES = [
-    { id: 'n1', title: 'Projects', parentId: null, aiAccess: AiAccess.FULL },
-    { id: 'n2', title: 'NotingApp', parentId: 'n1', aiAccess: AiAccess.FULL },
-    { id: 'n3', title: 'API architecture', parentId: 'n2', aiAccess: AiAccess.FULL },
-    { id: 'n4', title: 'Q1 roadmap', parentId: 'n2', aiAccess: AiAccess.FULL },
-    { id: 'n5', title: 'MCP server', parentId: 'n1', aiAccess: AiAccess.FULL },
-    { id: 'n6', title: 'Personal', parentId: null, aiAccess: AiAccess.DENY },
-    { id: 'n7', title: 'Health', parentId: 'n6', aiAccess: AiAccess.DENY },
-    { id: 'n8', title: 'Home finances', parentId: 'n6', aiAccess: AiAccess.DENY },
-    { id: 'n9', title: 'Meetings', parentId: null, aiAccess: AiAccess.FULL },
-    { id: 'n10', title: '2026-11-18 Sprint review', parentId: 'n9', aiAccess: AiAccess.FULL },
-    { id: 'n11', title: 'Recipes', parentId: null, aiAccess: AiAccess.FULL },
-];
-
 export const useNotesStore = defineStore('notes', () => {
-    const notes = ref(SAMPLE_NOTES);
+    const notes = ref([]);
     const selectedId = ref(null);
 
     const childrenByParentId = computed(() => {
@@ -38,6 +25,12 @@ export const useNotesStore = defineStore('notes', () => {
     });
 
     const notesById = computed(() => new Map(notes.value.map((note) => [note.id, note])));
+
+    async function load() {
+        const { data } = await api.get('/note');
+
+        notes.value = data;
+    }
 
     function childrenOf(parentId) {
         return childrenByParentId.value.get(parentId) ?? [];
@@ -78,23 +71,27 @@ export const useNotesStore = defineStore('notes', () => {
         return ids;
     }
 
-    function move(id, parentId) {
+    async function move(id, parentId) {
         const note = find(id);
 
         if (note && parentId !== id && !descendantIdsOf(id).has(parentId)) {
+            await api.put(`/note/${id}/move`, { parentId });
             note.parentId = parentId;
         }
     }
 
-    function create(title) {
-        const note = { id: crypto.randomUUID(), title, parentId: null, aiAccess: AiAccess.FULL };
+    async function create(title) {
+        const { data } = await api.post('/note/create', { title, content: '' });
+        const note = { id: String(data.note), title, parentId: null, aiAccess: AiAccess.FULL };
 
         notes.value.push(note);
 
         return note;
     }
 
-    function remove(id) {
+    async function remove(id) {
+        await api.delete(`/note/${id}`);
+
         const removedIds = new Set([id, ...descendantIdsOf(id)]);
 
         notes.value = notes.value.filter((note) => !removedIds.has(note.id));
@@ -117,6 +114,7 @@ export const useNotesStore = defineStore('notes', () => {
     return {
         notes,
         selectedId,
+        load,
         childrenOf,
         find,
         ancestorsOf,

@@ -5,13 +5,18 @@ declare(strict_types=1);
 namespace App\Controller\Api;
 
 use App\Dto\Api\CreateNotePayload;
+use App\Dto\Api\MoveNotePayload;
+use App\Dto\Api\NoteDetails;
 use App\Dto\Api\NoteListItem;
+use App\Dto\Api\NoteVersion;
 use App\Entity\Note;
 use App\Entity\NoteRevision;
+use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 
@@ -39,18 +44,40 @@ class NotesController extends AbstractController
         ));
     }
 
+    #[Route('/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function show(Note $note): JsonResponse
+    {
+        $this->denyUnlessOwner($note);
+
+        $revisions = $this->em->getRepository(NoteRevision::class)->findBy(['note' => $note], ['id' => 'DESC']);
+        $names = [];
+        foreach ($this->em->getRepository(User::class)->findBy(['login' => array_column($revisions, 'createdBy')]) as $user) {
+            $names[$user->getLogin()] = $user->getName();
+        }
+
+        return $this->json(new NoteDetails(
+            (string) $note->id,
+            $note->content,
+            array_map(
+                fn (NoteRevision $revision) => new NoteVersion(
+                    (string) $revision->id,
+                    $revision->createdAt,
+                    $names[$revision->createdBy] ?? $revision->createdBy,
+                    $revision->content,
+                ),
+                $revisions,
+            ),
+        ));
+    }
+
     #[Route('/create', methods: ['POST'])]
     public function create(#[MapRequestPayload] CreateNotePayload $payload): JsonResponse
     {
         $note = new Note();
         $note->title = $payload->title;
         $note->content = $payload->content;
-        $note->hash = md5($payload->content);
-
-        if ($payload->parentId !== null) {
-            $parent = ctype_digit($payload->parentId) ? $this->em->find(Note::class, $payload->parentId) : null;
-            $note->parent = $parent ?? throw $this->createNotFoundException();
-        }
+        $note->hash = $this->hash($note->title, $note->content);
+        $note->parent = $this->findParent($payload->parentId);
 
         $this->em->persist($note);
         $this->addRevision($note);
@@ -59,10 +86,12 @@ class NotesController extends AbstractController
         return $this->json(['note' => $note->id], 201);
     }
 
-    #[Route('/{id}/edit', methods: ['PUT'])]
+    #[Route('/{id}/edit', requirements: ['id' => '\d+'], methods: ['PUT'])]
     public function edit(Note $note, #[MapRequestPayload] CreateNotePayload $payload): JsonResponse
     {
-        $hash = md5($payload->content);
+        $this->denyUnlessOwner($note);
+
+        $hash = $this->hash($payload->title, $payload->content);
 
         if ($hash !== $note->hash) {
             $note->title = $payload->title;
@@ -74,6 +103,63 @@ class NotesController extends AbstractController
         }
 
         return $this->json(['note' => $note->id]);
+    }
+
+    #[Route('/{id}/move', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    public function move(Note $note, #[MapRequestPayload] MoveNotePayload $payload): JsonResponse
+    {
+        $this->denyUnlessOwner($note);
+
+        $parent = $this->findParent($payload->parentId);
+        for ($ancestor = $parent; $ancestor !== null; $ancestor = $ancestor->parent) {
+            if ($ancestor === $note) {
+                throw new BadRequestHttpException('A note cannot be moved into itself or its descendant.');
+            }
+        }
+
+        $note->parent = $parent;
+        $this->em->flush();
+
+        return $this->json(['note' => $note->id]);
+    }
+
+    #[Route('/{id}', requirements: ['id' => '\d+'], methods: ['DELETE'])]
+    public function delete(Note $note): JsonResponse
+    {
+        $this->denyUnlessOwner($note);
+
+        $this->em->remove($note);
+        $this->em->flush();
+
+        return $this->json(null, 204);
+    }
+
+    private function findParent(?string $id): ?Note
+    {
+        if ($id === null) {
+            return null;
+        }
+
+        $parent = ctype_digit($id) ? $this->em->find(Note::class, $id) : null;
+        if ($parent === null) {
+            throw $this->createNotFoundException();
+        }
+
+        $this->denyUnlessOwner($parent);
+
+        return $parent;
+    }
+
+    private function denyUnlessOwner(Note $note): void
+    {
+        if ($note->user !== $this->getUser()) {
+            throw $this->createNotFoundException();
+        }
+    }
+
+    private function hash(string $title, string $content): string
+    {
+        return md5(json_encode([$title, $content]));
     }
 
     private function addRevision(Note $note): void

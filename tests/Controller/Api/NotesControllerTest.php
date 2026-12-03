@@ -8,11 +8,12 @@ use App\Entity\Note;
 use App\Entity\NoteRevision;
 use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class NotesControllerTest extends WebTestCase
 {
-    public function testEditCreatesRevisionOnlyWhenContentChanges(): void
+    public function testEditCreatesRevisionOnlyWhenTitleOrContentChanges(): void
     {
         $client = static::createClient();
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -30,15 +31,19 @@ final class NotesControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(1, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
 
-        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'New title', 'content' => 'Second']);
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'New title', 'content' => 'First']);
         self::assertResponseIsSuccessful();
         self::assertSame(2, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
+
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'New title', 'content' => 'Second']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(3, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
 
         $em->clear();
         $note = $em->find(Note::class, $id);
         self::assertSame('New title', $note->title);
         self::assertSame('Second', $note->content);
-        self::assertSame(md5('Second'), $note->hash);
+        self::assertSame(md5(json_encode(['New title', 'Second'])), $note->hash);
     }
 
     public function testListReturnsOnlyOwnNotes(): void
@@ -66,6 +71,81 @@ final class NotesControllerTest extends WebTestCase
         ], json_decode($client->getResponse()->getContent(), true));
     }
 
+    public function testShowReturnsContentAndVersionsNewestFirst(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->purge($em);
+        $client->loginUser($this->createUser($em, 'notes-test'));
+
+        $id = $this->createNote($client, 'Title', content: 'First');
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Title', 'content' => 'Second']);
+
+        $client->jsonRequest('GET', "/api/note/$id");
+
+        self::assertResponseIsSuccessful();
+        $note = json_decode($client->getResponse()->getContent(), true);
+        self::assertSame((string) $id, $note['id']);
+        self::assertSame('Second', $note['content']);
+        self::assertSame(['Second', 'First'], array_column($note['versions'], 'content'));
+        self::assertSame('Name of notes-test', $note['versions'][0]['authorName']);
+        self::assertIsString($note['versions'][0]['id']);
+        self::assertNotFalse(\DateTimeImmutable::createFromFormat(\DATE_RFC3339, $note['versions'][0]['createdAt']));
+    }
+
+    public function testMoveAndDelete(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->purge($em);
+        $client->loginUser($this->createUser($em, 'notes-test'));
+
+        $parent = $this->createNote($client, 'Parent');
+        $child = $this->createNote($client, 'Child', $parent);
+        $grandchild = $this->createNote($client, 'Grandchild', $child);
+
+        $client->jsonRequest('PUT', "/api/note/$parent/move", ['parentId' => (string) $grandchild]);
+        self::assertResponseStatusCodeSame(400);
+
+        $client->jsonRequest('PUT', "/api/note/$child/move", ['parentId' => null]);
+        self::assertResponseIsSuccessful();
+        $em->clear();
+        self::assertNull($em->find(Note::class, $child)->parent);
+
+        $client->jsonRequest('DELETE', "/api/note/$child");
+        self::assertResponseStatusCodeSame(204);
+        $em->clear();
+        self::assertNull($em->find(Note::class, $child));
+        self::assertNull($em->find(Note::class, $grandchild));
+        self::assertNotNull($em->find(Note::class, $parent));
+        self::assertSame(0, $em->getRepository(NoteRevision::class)->count(['note' => [$child, $grandchild]]));
+    }
+
+    public function testForeignNotesAreNotFound(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->purge($em);
+
+        $client->loginUser($this->createUser($em, 'notes-other'));
+        $foreign = $this->createNote($client, 'Foreign');
+        $client->loginUser($this->createUser($em, 'notes-test'));
+        $own = $this->createNote($client, 'Own');
+
+        $requests = [
+            ['GET', "/api/note/$foreign", null],
+            ['PUT', "/api/note/$foreign/edit", ['title' => 'T', 'content' => 'C']],
+            ['PUT', "/api/note/$foreign/move", ['parentId' => null]],
+            ['DELETE', "/api/note/$foreign", null],
+            ['PUT', "/api/note/$own/move", ['parentId' => (string) $foreign]],
+            ['POST', '/api/note/create', ['title' => 'T', 'content' => 'C', 'parentId' => (string) $foreign]],
+        ];
+        foreach ($requests as [$method, $uri, $body]) {
+            $client->jsonRequest($method, $uri, $body ?? []);
+            self::assertResponseStatusCodeSame(404, "$method $uri");
+        }
+    }
+
     protected function tearDown(): void
     {
         $this->purge(static::getContainer()->get(EntityManagerInterface::class));
@@ -81,10 +161,18 @@ final class NotesControllerTest extends WebTestCase
 
     private function createUser(EntityManagerInterface $em, string $username): User
     {
-        $user = (new User())->setLogin($username)->setName($username)->setPassword('unused');
+        $user = (new User())->setLogin($username)->setName("Name of $username")->setPassword('unused');
         $em->persist($user);
         $em->flush();
 
         return $user;
+    }
+
+    private function createNote(KernelBrowser $client, string $title, ?int $parentId = null, string $content = 'x'): int
+    {
+        $client->jsonRequest('POST', '/api/note/create', ['title' => $title, 'content' => $content, 'parentId' => $parentId === null ? null : (string) $parentId]);
+        self::assertResponseStatusCodeSame(201);
+
+        return json_decode($client->getResponse()->getContent(), true)['note'];
     }
 }

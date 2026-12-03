@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Dto\Api;
+
+readonly class NoteDetails
+{
+    /**
+     * @param list<NoteVersion> $versions
+     */
+    public function __construct(
+        public string $id,
+        public string $content,
+        public array $versions,
+    ) {}
+}

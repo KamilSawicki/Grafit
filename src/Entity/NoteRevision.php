@@ -24,5 +24,6 @@ class NoteRevision implements AuditableInterface, TimestamptableInterface
     public string $content;
 
     #[ORM\ManyToOne]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     public Note $note;
 }

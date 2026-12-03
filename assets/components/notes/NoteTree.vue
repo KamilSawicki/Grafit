@@ -36,12 +36,13 @@ async function deleteNote() {
 
     noteToDelete.value = null;
 
-    if (removedIds.has(notesStore.selectedId)) {
+    const wasSelected = removedIds.has(notesStore.selectedId);
+    await notesStore.remove(id);
+    noteStore.forgetNotes(removedIds);
+
+    if (wasSelected) {
         await router.push({ name: 'home' });
     }
-
-    notesStore.remove(id);
-    noteStore.forgetNotes(removedIds);
 }
 
 const normalizedQuery = computed(() => props.query.trim().toLowerCase());

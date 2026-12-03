@@ -2,10 +2,8 @@
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { formatDateTime } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
-import { useUserStore } from '@/stores/user';
 
 const noteStore = useNoteStore();
-const userStore = useUserStore();
 </script>
 
 <template>
@@ -19,7 +17,7 @@ const userStore = useUserStore();
                 })
             }}
         </span>
-        <BaseButton variant="primary" @click="noteStore.restoreViewedVersion(userStore.user.name)">
+        <BaseButton variant="primary" @click="noteStore.restoreViewedVersion()">
             {{ $t('note.version_banner.restore') }}
         </BaseButton>
         <BaseButton @click="noteStore.viewVersion(null)">{{ $t('note.version_banner.close') }}</BaseButton>

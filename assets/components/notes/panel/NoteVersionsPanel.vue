@@ -4,10 +4,8 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import { formatDateTime, t } from '@/i18n';
 import { countWords } from '@/markdown';
 import { useNoteStore } from '@/stores/note';
-import { useUserStore } from '@/stores/user';
 
 const noteStore = useNoteStore();
-const userStore = useUserStore();
 
 function formatDifference(difference) {
     return difference >= 0 ? `+${difference}` : `\u2212${-difference}`;
@@ -45,7 +43,7 @@ const activeId = computed(() => noteStore.viewedVersion?.id ?? null);
 
 <template>
     <p class="versions__description">{{ $t('versions.description') }}</p>
-    <BaseButton size="md" @click="noteStore.saveVersion(userStore.user.name)">{{ $t('versions.save') }}</BaseButton>
+    <BaseButton size="md" @click="noteStore.save()">{{ $t('versions.save') }}</BaseButton>
 
     <ul class="versions__list">
         <li

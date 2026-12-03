@@ -24,6 +24,7 @@ class Note implements AuditableInterface, TimestamptableInterface, UserFkInterfa
     public int $id;
 
     #[ORM\ManyToOne]
+    #[ORM\JoinColumn(onDelete: 'CASCADE')]
     public ?Note $parent = null;
 
     #[ORM\OneToMany(self::class, mappedBy: 'parent')]
