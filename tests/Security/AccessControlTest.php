@@ -26,8 +26,8 @@ final class AccessControlTest extends WebTestCase
 
     public static function protectedPaths(): iterable
     {
-        yield 'root' => ['/'];
-        yield 'path containing login' => ['/notes/login'];
-        yield 'path starting with login' => ['/login-help'];
+        yield 'root' => ['/app'];
+        yield 'path containing login' => ['/app/notes/login'];
+        yield 'path starting with login' => ['/app/login-help'];
     }
 }

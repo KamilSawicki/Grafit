@@ -28,7 +28,7 @@ class LoginControllerTest extends WebTestCase
         // Create a User fixture
         $hasherFactory = $container->get(PasswordHasherFactoryInterface::class);
 
-        $user = (new User())->setLogin('anna');
+        $user = (new User())->setLogin('anna')->setName('Anna');
         $user->setPassword($hasherFactory->getPasswordHasher($user)->hash('password'));
 
         $em->persist($user);
@@ -73,7 +73,7 @@ class LoginControllerTest extends WebTestCase
             '_password' => 'password',
         ]);
 
-        self::assertResponseRedirects('/');
+        self::assertResponseRedirects('/app');
         $this->client->followRedirect();
 
         self::assertSelectorNotExists('.login__error');

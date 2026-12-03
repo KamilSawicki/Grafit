@@ -22,14 +22,14 @@ final class AppControllerTest extends WebTestCase
 
     public static function frontendPaths(): iterable
     {
-        yield 'root' => ['/'];
-        yield 'nested path' => ['/notes/some-note'];
+        yield 'root' => ['/app'];
+        yield 'nested path' => ['/app/notes/some-note'];
     }
 
     public function testEmbedsFrontendTranslationsForRequestLocale(): void
     {
         $client = $this->createAuthenticatedClient();
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/app');
 
         self::assertSelectorExists('html[lang="en"]');
 
@@ -41,7 +41,7 @@ final class AppControllerTest extends WebTestCase
     public function testRejectsNonGetRequests(): void
     {
         $client = static::createClient();
-        $client->request('POST', '/');
+        $client->request('POST', '/app');
 
         self::assertResponseStatusCodeSame(405);
     }
@@ -52,7 +52,7 @@ final class AppControllerTest extends WebTestCase
         $em = static::getContainer()->get(EntityManagerInterface::class);
 
         $user = $em->getRepository(User::class)->findOneBy(['login' => 'app-test'])
-            ?? (new User())->setLogin('app-test')->setPassword('unused');
+            ?? (new User())->setLogin('app-test')->setName('App Test')->setPassword('unused');
         $em->persist($user);
         $em->flush();
 
