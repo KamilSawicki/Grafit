@@ -28,6 +28,10 @@ export function formatDateTime(isoDate) {
     return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(isoDate));
 }
 
+export function formatTime(isoDate) {
+    return new Intl.DateTimeFormat(locale, { timeStyle: 'short' }).format(new Date(isoDate));
+}
+
 export default {
     install(app) {
         app.config.globalProperties.$t = t;

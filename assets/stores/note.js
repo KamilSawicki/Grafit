@@ -3,12 +3,18 @@ import { defineStore } from 'pinia';
 import api from '@/api/client';
 import { useNotesStore } from '@/stores/notes';
 
+const AUTOSAVE_DELAY = 10_000;
+
 export const useNoteStore = defineStore('note', () => {
     const notesStore = useNotesStore();
 
     const note = ref(null);
     const viewedVersionId = ref(null);
     const savedSnapshot = ref(null);
+    const autosaveStatus = ref(null);
+    const autosavedAt = ref(null);
+    let autosaveTimer = null;
+    let autosaveRequest = null;
 
     const relatedNotes = computed(() =>
         (note.value?.relatedIds ?? []).map((id) => notesStore.find(id)).filter(Boolean),
@@ -32,14 +38,18 @@ export const useNoteStore = defineStore('note', () => {
     async function load(id) {
         const { data } = await api.get(`/note/${id}`);
 
+        cancelAutosave();
         viewedVersionId.value = null;
         note.value = { id, content: data.content, css: data.css, relatedIds: [], versions: data.versions };
-        savedSnapshot.value = snapshot();
+        savedSnapshot.value = data.autosave ? null : snapshot();
     }
 
     async function save() {
         const { id, content, css } = note.value;
         const saved = snapshot();
+
+        cancelAutosave();
+        await autosaveRequest?.catch(() => {});
 
         await api.put(`/note/${id}/edit`, {
             title: notesStore.find(id)?.title,
@@ -48,6 +58,7 @@ export const useNoteStore = defineStore('note', () => {
             css,
         });
         savedSnapshot.value = saved;
+        autosaveStatus.value = null;
 
         const { data } = await api.get(`/note/${id}`);
         note.value.versions = data.versions;
@@ -67,7 +78,38 @@ export const useNoteStore = defineStore('note', () => {
         }
     }
 
+    function cancelAutosave() {
+        clearTimeout(autosaveTimer);
+        autosaveTimer = null;
+        autosaveStatus.value = null;
+    }
+
+    async function autosave() {
+        if (!isDirty.value) {
+            return;
+        }
+
+        const { id, content } = note.value;
+
+        autosaveStatus.value = 'saving';
+        autosaveRequest = api.put(`/note/${id}/autosave`, { content });
+
+        try {
+            await autosaveRequest;
+
+            if (note.value?.id === id) {
+                autosaveStatus.value = 'saved';
+                autosavedAt.value = new Date().toISOString();
+            }
+        } catch {
+            if (note.value?.id === id) {
+                autosaveStatus.value = 'error';
+            }
+        }
+    }
+
     function clear() {
+        cancelAutosave();
         note.value = null;
         savedSnapshot.value = null;
         viewedVersionId.value = null;
@@ -75,6 +117,8 @@ export const useNoteStore = defineStore('note', () => {
 
     function updateContent(content) {
         note.value.content = content;
+        clearTimeout(autosaveTimer);
+        autosaveTimer = setTimeout(autosave, AUTOSAVE_DELAY);
     }
 
     function updateCss(css) {
@@ -111,6 +155,8 @@ export const useNoteStore = defineStore('note', () => {
         relatedNotes,
         viewedVersion,
         isDirty,
+        autosaveStatus,
+        autosavedAt,
         load,
         save,
         exportPdf,

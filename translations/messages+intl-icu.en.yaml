@@ -54,6 +54,10 @@ note:
         more: More export options
     footer:
         ai: 'AI: {mode}'
+        autosave:
+            error: Autosave failed
+            saved: Autosaved {time}
+            saving: Autosaving…
         hidden: '{count, plural, one {# sensitive fragment} other {# sensitive fragments}}'
         saved: Saved
         unsaved: Unsaved changes

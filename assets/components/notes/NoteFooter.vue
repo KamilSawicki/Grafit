@@ -1,5 +1,6 @@
 <script setup>
 import { computed } from 'vue';
+import { formatTime, t } from '@/i18n';
 import { countHidden, countWords } from '@/markdown';
 import { useNoteStore } from '@/stores/note';
 
@@ -14,6 +15,14 @@ const noteStore = useNoteStore();
 
 const words = computed(() => countWords(noteStore.note.content));
 const hidden = computed(() => countHidden(noteStore.note.content));
+const autosave = computed(() => {
+    const status = noteStore.autosaveStatus;
+
+    return (
+        status &&
+        t(`note.footer.autosave.${status}`, { time: status === 'saved' ? formatTime(noteStore.autosavedAt) : '' })
+    );
+});
 </script>
 
 <template>
@@ -23,6 +32,9 @@ const hidden = computed(() => countHidden(noteStore.note.content));
         </span>
         <span>{{ $t('note.words', { count: words }) }}</span>
         <span>{{ $t('note.footer.ai', { mode: $t(`note.ai.${note.aiAccess}`) }) }}</span>
+        <span v-if="autosave" :class="{ 'note-footer__error': noteStore.autosaveStatus === 'error' }">{{
+            autosave
+        }}</span>
         <span v-if="hidden" class="note-footer__hidden">{{ $t('note.footer.hidden', { count: hidden }) }}</span>
     </footer>
 </template>
@@ -44,6 +56,10 @@ const hidden = computed(() => countHidden(noteStore.note.content));
 
     &__unsaved {
         color: var(--color-text);
+    }
+
+    &__error {
+        color: var(--color-danger);
     }
 
     &__hidden {
