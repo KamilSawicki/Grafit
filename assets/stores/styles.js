@@ -1,5 +1,6 @@
 import { ref } from 'vue';
 import { defineStore } from 'pinia';
+import api from '@/api/client';
 
 const SAMPLE_APP_CSS = `.note { font-family: 'IBM Plex Serif', Georgia, serif; font-size: 16px; line-height: 1.7; color: #2b2722; }
 h1 { font-family: 'IBM Plex Sans', sans-serif; font-size: 30px; line-height: 1.2; margin: 0 0 16px; }
@@ -16,17 +17,20 @@ th, td { padding: 6px 10px; border: 1px solid #ddd5c6; text-align: left; vertica
 th { font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; background: #f1ece2; }
 tbody tr:nth-child(even) td { background: #faf7f1; }`;
 
-const SAMPLE_USER_CSS = `.note { font-size: 15.5px; }
-h1 { color: #2f6b4a; }
-h2 { text-transform: uppercase; letter-spacing: 0.06em; font-size: 13px; color: #6b6357; }`;
-
 export const useStylesStore = defineStore('styles', () => {
     const appCss = ref(SAMPLE_APP_CSS);
-    const userCss = ref(SAMPLE_USER_CSS);
+    const userCss = ref('');
 
-    function updateUserCss(css) {
+    async function loadUserCss() {
+        const { data } = await api.get('/user-css');
+
+        userCss.value = data.css;
+    }
+
+    async function updateUserCss(css) {
+        await api.put('/user-css', { css });
         userCss.value = css;
     }
 
-    return { appCss, userCss, updateUserCss };
+    return { appCss, userCss, loadUserCss, updateUserCss };
 });
