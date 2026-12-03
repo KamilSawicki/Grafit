@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
-use App\Dto\Api\UserCssPayload;
+use App\Dto\Api\CssPayload;
 use App\Entity\User;
 use App\Entity\UserCss;
 use Doctrine\ORM\EntityManagerInterface;
@@ -28,11 +28,11 @@ class UserCssController extends AbstractController
     {
         $userCss = $this->em->getRepository(UserCss::class)->findOneBy(['user' => $user]);
 
-        return $this->json(new UserCssPayload($userCss?->css ?? ''));
+        return $this->json(new CssPayload($userCss?->css ?? ''));
     }
 
     #[Route('', methods: ['PUT'])]
-    public function edit(#[CurrentUser] User $user, #[MapRequestPayload] UserCssPayload $payload): JsonResponse
+    public function edit(#[CurrentUser] User $user, #[MapRequestPayload] CssPayload $payload): JsonResponse
     {
         $userCss = $this->em->getRepository(UserCss::class)->findOneBy(['user' => $user]);
 
