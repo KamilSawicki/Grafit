@@ -13,6 +13,7 @@ readonly class NoteDetails
         public string $id,
         public string $content,
         public string $css,
+        public bool $autosave,
         public array $versions,
     ) {}
 }

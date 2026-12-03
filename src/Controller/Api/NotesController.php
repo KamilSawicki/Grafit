@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controller\Api;
 
+use App\Dto\Api\AutosaveNotePayload;
 use App\Dto\Api\CreateNotePayload;
 use App\Dto\Api\MoveNotePayload;
 use App\Dto\Api\NoteDetails;
@@ -59,6 +60,7 @@ class NotesController extends AbstractController
             (string) $note->id,
             $note->content,
             $note->css,
+            $note->autosave,
             array_map(
                 fn (NoteRevision $revision) => new NoteVersion(
                     (string) $revision->id,
@@ -99,6 +101,7 @@ class NotesController extends AbstractController
         $note->content = $payload->content;
         $note->css = $payload->css;
         $note->aiAccess = $payload->aiAccess;
+        $note->autosave = false;
         $hash = $this->hash($note);
 
         if ($hash !== $note->hash) {
@@ -106,6 +109,18 @@ class NotesController extends AbstractController
             $this->addRevision($note);
         }
 
+        $this->em->flush();
+
+        return $this->json(['note' => $note->id]);
+    }
+
+    #[Route('/{id}/autosave', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    public function autosave(Note $note, #[MapRequestPayload] AutosaveNotePayload $payload): JsonResponse
+    {
+        $this->denyUnlessOwner($note);
+
+        $note->content = $payload->content;
+        $note->autosave = true;
         $this->em->flush();
 
         return $this->json(['note' => $note->id]);

@@ -156,6 +156,32 @@ final class NotesControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(422);
     }
 
+    public function testAutosaveUpdatesContentWithoutRevision(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->purge($em);
+        $client->loginUser($this->createUser($em, 'notes-test'));
+
+        $id = $this->createNote($client, 'Title', content: 'First');
+
+        $client->jsonRequest('PUT', "/api/note/$id/autosave", ['content' => 'Draft']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(1, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
+
+        $client->jsonRequest('GET', "/api/note/$id");
+        $note = json_decode($client->getResponse()->getContent(), true);
+        self::assertSame('Draft', $note['content']);
+        self::assertTrue($note['autosave']);
+
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Title', 'content' => 'Draft']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(2, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
+
+        $client->jsonRequest('GET', "/api/note/$id");
+        self::assertFalse(json_decode($client->getResponse()->getContent(), true)['autosave']);
+    }
+
     public function testForeignNotesAreNotFound(): void
     {
         $client = static::createClient();
@@ -172,6 +198,7 @@ final class NotesControllerTest extends WebTestCase
             ['PUT', "/api/note/$foreign/edit", ['title' => 'T', 'content' => 'C']],
             ['PUT', "/api/note/$foreign/move", ['parentId' => null]],
             ['DELETE', "/api/note/$foreign", null],
+            ['PUT', "/api/note/$foreign/autosave", ['content' => 'C']],
             ['PUT', "/api/note/$own/move", ['parentId' => (string) $foreign]],
             ['POST', '/api/note/create', ['title' => 'T', 'content' => 'C', 'parentId' => (string) $foreign]],
         ];
