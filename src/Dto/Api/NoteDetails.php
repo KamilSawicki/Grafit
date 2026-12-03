@@ -12,6 +12,7 @@ readonly class NoteDetails
     public function __construct(
         public string $id,
         public string $content,
+        public string $css,
         public array $versions,
     ) {}
 }

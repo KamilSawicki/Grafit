@@ -39,11 +39,16 @@ final class NotesControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(3, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
 
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'New title', 'content' => 'Second', 'css' => 'h1 { color: red; }']);
+        self::assertResponseIsSuccessful();
+        self::assertSame(4, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
+
         $em->clear();
         $note = $em->find(Note::class, $id);
         self::assertSame('New title', $note->title);
         self::assertSame('Second', $note->content);
-        self::assertSame(md5(json_encode(['New title', 'Second'])), $note->hash);
+        self::assertSame('h1 { color: red; }', $note->css);
+        self::assertSame(md5(json_encode(['New title', 'Second', 'h1 { color: red; }'])), $note->hash);
     }
 
     public function testListReturnsOnlyOwnNotes(): void
@@ -79,7 +84,7 @@ final class NotesControllerTest extends WebTestCase
         $client->loginUser($this->createUser($em, 'notes-test'));
 
         $id = $this->createNote($client, 'Title', content: 'First');
-        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Title', 'content' => 'Second']);
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Title', 'content' => 'Second', 'css' => 'p {}']);
 
         $client->jsonRequest('GET', "/api/note/$id");
 
@@ -87,7 +92,9 @@ final class NotesControllerTest extends WebTestCase
         $note = json_decode($client->getResponse()->getContent(), true);
         self::assertSame((string) $id, $note['id']);
         self::assertSame('Second', $note['content']);
+        self::assertSame('p {}', $note['css']);
         self::assertSame(['Second', 'First'], array_column($note['versions'], 'content'));
+        self::assertSame(['p {}', ''], array_column($note['versions'], 'css'));
         self::assertSame('Name of notes-test', $note['versions'][0]['authorName']);
         self::assertIsString($note['versions'][0]['id']);
         self::assertNotFalse(\DateTimeImmutable::createFromFormat(\DATE_RFC3339, $note['versions'][0]['createdAt']));

@@ -23,6 +23,9 @@ class NoteRevision implements AuditableInterface, TimestamptableInterface
     #[ORM\Column(type: Types::TEXT)]
     public string $content;
 
+    #[ORM\Column(type: Types::TEXT, options: ['default' => ''])]
+    public string $css = '';
+
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     public Note $note;

@@ -11,5 +11,6 @@ readonly class NoteVersion
         public \DateTimeImmutable $createdAt,
         public string $authorName,
         public string $content,
+        public string $css,
     ) {}
 }

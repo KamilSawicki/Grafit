@@ -36,6 +36,9 @@ class Note implements AuditableInterface, TimestamptableInterface, UserFkInterfa
     #[ORM\Column(type: Types::TEXT)]
     public string $content;
 
+    #[ORM\Column(type: Types::TEXT, options: ['default' => ''])]
+    public string $css = '';
+
     #[ORM\Column]
     public string $hash;
 

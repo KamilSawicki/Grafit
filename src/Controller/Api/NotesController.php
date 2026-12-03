@@ -58,12 +58,14 @@ class NotesController extends AbstractController
         return $this->json(new NoteDetails(
             (string) $note->id,
             $note->content,
+            $note->css,
             array_map(
                 fn (NoteRevision $revision) => new NoteVersion(
                     (string) $revision->id,
                     $revision->createdAt,
                     $names[$revision->createdBy] ?? $revision->createdBy,
                     $revision->content,
+                    $revision->css,
                 ),
                 $revisions,
             ),
@@ -76,7 +78,8 @@ class NotesController extends AbstractController
         $note = new Note();
         $note->title = $payload->title;
         $note->content = $payload->content;
-        $note->hash = $this->hash($note->title, $note->content);
+        $note->css = $payload->css;
+        $note->hash = $this->hash($note);
         $note->parent = $this->findParent($payload->parentId);
 
         $this->em->persist($note);
@@ -91,13 +94,13 @@ class NotesController extends AbstractController
     {
         $this->denyUnlessOwner($note);
 
-        $hash = $this->hash($payload->title, $payload->content);
+        $note->title = $payload->title;
+        $note->content = $payload->content;
+        $note->css = $payload->css;
+        $hash = $this->hash($note);
 
         if ($hash !== $note->hash) {
-            $note->title = $payload->title;
-            $note->content = $payload->content;
             $note->hash = $hash;
-
             $this->addRevision($note);
             $this->em->flush();
         }
@@ -157,9 +160,9 @@ class NotesController extends AbstractController
         }
     }
 
-    private function hash(string $title, string $content): string
+    private function hash(Note $note): string
     {
-        return md5(json_encode([$title, $content]));
+        return md5(json_encode([$note->title, $note->content, $note->css]));
     }
 
     private function addRevision(Note $note): void
@@ -167,6 +170,7 @@ class NotesController extends AbstractController
         $revision = new NoteRevision();
         $revision->note = $note;
         $revision->content = $note->content;
+        $revision->css = $note->css;
 
         $this->em->persist($revision);
     }

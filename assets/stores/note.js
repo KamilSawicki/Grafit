@@ -32,15 +32,15 @@ export const useNoteStore = defineStore('note', () => {
         const { data } = await api.get(`/note/${id}`);
 
         viewedVersionId.value = null;
-        note.value = { id, content: data.content, css: '', relatedIds: [], versions: data.versions };
+        note.value = { id, content: data.content, css: data.css, relatedIds: [], versions: data.versions };
         savedSnapshot.value = snapshot();
     }
 
     async function save() {
-        const { id, content } = note.value;
+        const { id, content, css } = note.value;
         const saved = snapshot();
 
-        await api.put(`/note/${id}/edit`, { title: notesStore.find(id)?.title, content });
+        await api.put(`/note/${id}/edit`, { title: notesStore.find(id)?.title, content, css });
         savedSnapshot.value = saved;
 
         const { data } = await api.get(`/note/${id}`);
@@ -94,6 +94,7 @@ export const useNoteStore = defineStore('note', () => {
 
         if (version) {
             note.value.content = version.content;
+            note.value.css = version.css;
             viewedVersionId.value = null;
             await save();
         }

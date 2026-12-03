@@ -10,5 +10,6 @@ class CreateNotePayload
         public string $content,
         public string $title,
         public ?string $parentId = null,
+        public string $css = '',
     ) {}
 }
