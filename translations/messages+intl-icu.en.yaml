@@ -36,6 +36,8 @@ note:
     ai:
         deny: No access
         full: Full access
+        read: Read only
+    ai_access: AI agent (MCP) access to this note
     breadcrumb_root: Notes
     default_title: New note
     delete:

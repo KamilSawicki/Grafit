@@ -5,6 +5,7 @@ import api from '@/api/client';
 export const AiAccess = Object.freeze({
     FULL: 'full',
     DENY: 'deny',
+    READ: 'read',
 });
 
 export const useNotesStore = defineStore('notes', () => {
@@ -111,6 +112,14 @@ export const useNotesStore = defineStore('notes', () => {
         }
     }
 
+    function setAiAccess(id, aiAccess) {
+        const note = find(id);
+
+        if (note) {
+            note.aiAccess = aiAccess;
+        }
+    }
+
     return {
         notes,
         selectedId,
@@ -122,6 +131,7 @@ export const useNotesStore = defineStore('notes', () => {
         descendantIdsOf,
         select,
         rename,
+        setAiAccess,
         move,
         create,
         remove,

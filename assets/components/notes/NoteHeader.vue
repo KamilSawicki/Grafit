@@ -7,7 +7,7 @@ import PanelRightIcon from '@/components/ui/icons/PanelRightIcon.vue';
 import { t } from '@/i18n';
 import { useLayoutStore } from '@/stores/layout';
 import { useNoteStore } from '@/stores/note';
-import { useNotesStore } from '@/stores/notes';
+import { AiAccess, useNotesStore } from '@/stores/notes';
 
 const props = defineProps({
     note: {
@@ -46,6 +46,17 @@ const breadcrumb = computed(() =>
                 :placeholder="$t('note.title.placeholder', {}, 'fields')"
                 @input="notesStore.rename(note.id, $event.target.value)"
             />
+            <select
+                class="note-header__ai-access"
+                :value="note.aiAccess"
+                :title="$t('note.ai_access')"
+                :aria-label="$t('note.ai_access')"
+                @change="notesStore.setAiAccess(note.id, $event.target.value)"
+            >
+                <option :value="AiAccess.FULL">{{ $t('note.ai.full') }}</option>
+                <option :value="AiAccess.DENY">{{ $t('note.ai.deny') }}</option>
+                <option :value="AiAccess.READ">{{ $t('note.ai.read') }}</option>
+            </select>
             <BaseButton
                 :variant="noteStore.isDirty ? 'primary' : 'outline'"
                 size="md"
@@ -105,6 +116,21 @@ const breadcrumb = computed(() =>
         font-size: 22px;
         font-weight: 600;
         letter-spacing: -0.01em;
+    }
+
+    &__ai-access {
+        height: 32px;
+        padding: 0 8px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+        background: var(--color-surface);
+        color: var(--color-text-control);
+        font-size: 13px;
+        cursor: pointer;
+
+        &:hover {
+            border-color: var(--color-border-hover);
+        }
     }
 }
 </style>

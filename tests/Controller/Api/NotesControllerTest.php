@@ -7,6 +7,7 @@ namespace App\Tests\Controller\Api;
 use App\Entity\Note;
 use App\Entity\NoteRevision;
 use App\Entity\User;
+use App\Enum\AiAccess;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -126,6 +127,33 @@ final class NotesControllerTest extends WebTestCase
         self::assertNull($em->find(Note::class, $grandchild));
         self::assertNotNull($em->find(Note::class, $parent));
         self::assertSame(0, $em->getRepository(NoteRevision::class)->count(['note' => [$child, $grandchild]]));
+    }
+
+    public function testAiAccessIsSavedWithoutRevision(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->purge($em);
+        $client->loginUser($this->createUser($em, 'notes-test'));
+
+        $client->jsonRequest('POST', '/api/note/create', ['title' => 'T', 'content' => 'C', 'aiAccess' => 'deny']);
+        $id = json_decode($client->getResponse()->getContent(), true)['note'];
+        $client->jsonRequest('GET', '/api/note');
+        self::assertSame('deny', json_decode($client->getResponse()->getContent(), true)[0]['aiAccess']);
+
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'T', 'content' => 'C', 'aiAccess' => 'full']);
+        self::assertResponseIsSuccessful();
+        $em->clear();
+        self::assertSame(AiAccess::Full, $em->find(Note::class, $id)->aiAccess);
+        self::assertSame(1, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
+
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'T', 'content' => 'C', 'aiAccess' => 'read']);
+        self::assertResponseIsSuccessful();
+        $em->clear();
+        self::assertSame(AiAccess::Read, $em->find(Note::class, $id)->aiAccess);
+
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'T', 'content' => 'C', 'aiAccess' => 'unknown']);
+        self::assertResponseStatusCodeSame(422);
     }
 
     public function testForeignNotesAreNotFound(): void

@@ -17,6 +17,7 @@ export const useNoteStore = defineStore('note', () => {
     function snapshot() {
         return JSON.stringify({
             title: notesStore.find(note.value.id)?.title,
+            aiAccess: notesStore.find(note.value.id)?.aiAccess,
             content: note.value.content,
             css: note.value.css,
         });
@@ -40,7 +41,12 @@ export const useNoteStore = defineStore('note', () => {
         const { id, content, css } = note.value;
         const saved = snapshot();
 
-        await api.put(`/note/${id}/edit`, { title: notesStore.find(id)?.title, content, css });
+        await api.put(`/note/${id}/edit`, {
+            title: notesStore.find(id)?.title,
+            aiAccess: notesStore.find(id)?.aiAccess,
+            content,
+            css,
+        });
         savedSnapshot.value = saved;
 
         const { data } = await api.get(`/note/${id}`);

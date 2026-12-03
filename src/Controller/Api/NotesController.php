@@ -79,6 +79,7 @@ class NotesController extends AbstractController
         $note->title = $payload->title;
         $note->content = $payload->content;
         $note->css = $payload->css;
+        $note->aiAccess = $payload->aiAccess;
         $note->hash = $this->hash($note);
         $note->parent = $this->findParent($payload->parentId);
 
@@ -97,13 +98,15 @@ class NotesController extends AbstractController
         $note->title = $payload->title;
         $note->content = $payload->content;
         $note->css = $payload->css;
+        $note->aiAccess = $payload->aiAccess;
         $hash = $this->hash($note);
 
         if ($hash !== $note->hash) {
             $note->hash = $hash;
             $this->addRevision($note);
-            $this->em->flush();
         }
+
+        $this->em->flush();
 
         return $this->json(['note' => $note->id]);
     }
