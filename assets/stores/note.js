@@ -40,7 +40,13 @@ export const useNoteStore = defineStore('note', () => {
 
         cancelAutosave();
         viewedVersionId.value = null;
-        note.value = { id, content: data.content, css: data.css, relatedIds: [], versions: data.versions };
+        note.value = {
+            id,
+            content: data.content,
+            css: data.css,
+            relatedIds: data.relatedIds,
+            versions: data.versions,
+        };
         savedSnapshot.value = data.autosave ? null : snapshot();
     }
 
@@ -125,14 +131,28 @@ export const useNoteStore = defineStore('note', () => {
         note.value.css = css;
     }
 
-    function addRelated(id) {
-        if (id !== note.value.id && !note.value.relatedIds.includes(id)) {
+    async function addRelated(id) {
+        const noteId = note.value.id;
+
+        if (id === noteId || note.value.relatedIds.includes(id)) {
+            return;
+        }
+
+        await api.post(`/note/${noteId}/related`, { noteId: id });
+
+        if (note.value?.id === noteId && !note.value.relatedIds.includes(id)) {
             note.value.relatedIds.push(id);
         }
     }
 
-    function removeRelated(id) {
-        note.value.relatedIds = note.value.relatedIds.filter((relatedId) => relatedId !== id);
+    async function removeRelated(id) {
+        const noteId = note.value.id;
+
+        await api.delete(`/note/${noteId}/related/${id}`);
+
+        if (note.value?.id === noteId) {
+            note.value.relatedIds = note.value.relatedIds.filter((relatedId) => relatedId !== id);
+        }
     }
 
     function viewVersion(id) {

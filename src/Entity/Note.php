@@ -11,7 +11,8 @@ use App\Entity\Utils\UserFkInterface;
 use App\Enum\AiAccess;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use \Doctrine\Common\Collections\Collection;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'notes')]
@@ -31,6 +32,16 @@ class Note implements AuditableInterface, TimestamptableInterface, UserFkInterfa
     #[ORM\OneToMany(self::class, mappedBy: 'parent')]
     public Collection $subs;
 
+    /**
+     * @var Collection<int, Note>
+     */
+    #[ORM\ManyToMany(self::class)]
+    #[ORM\JoinTable(name: 'notes_relations')]
+    #[ORM\JoinColumn(name: 'note_id', onDelete: 'CASCADE')]
+    #[ORM\InverseJoinColumn(name: 'related_id', onDelete: 'CASCADE')]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    public Collection $related;
+
     #[ORM\Column]
     public string $title;
 
@@ -48,4 +59,10 @@ class Note implements AuditableInterface, TimestamptableInterface, UserFkInterfa
 
     #[ORM\Column(enumType: AiAccess::class, options: ['default' => 'full'])]
     public AiAccess $aiAccess = AiAccess::Full;
+
+    public function __construct()
+    {
+        $this->subs = new ArrayCollection();
+        $this->related = new ArrayCollection();
+    }
 }

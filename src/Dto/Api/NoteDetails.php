@@ -8,6 +8,7 @@ readonly class NoteDetails
 {
     /**
      * @param list<NoteVersion> $versions
+     * @param list<string> $relatedIds
      */
     public function __construct(
         public string $id,
@@ -15,5 +16,6 @@ readonly class NoteDetails
         public string $css,
         public bool $autosave,
         public array $versions,
+        public array $relatedIds,
     ) {}
 }

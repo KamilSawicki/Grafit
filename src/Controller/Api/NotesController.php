@@ -10,6 +10,7 @@ use App\Dto\Api\MoveNotePayload;
 use App\Dto\Api\NoteDetails;
 use App\Dto\Api\NoteListItem;
 use App\Dto\Api\NoteVersion;
+use App\Dto\Api\RelatedNotePayload;
 use App\Entity\Note;
 use App\Entity\NoteRevision;
 use App\Entity\User;
@@ -71,6 +72,7 @@ class NotesController extends AbstractController
                 ),
                 $revisions,
             ),
+            array_values($note->related->map(fn (Note $related) => (string) $related->id)->toArray()),
         ));
     }
 
@@ -144,6 +146,38 @@ class NotesController extends AbstractController
         return $this->json(['note' => $note->id]);
     }
 
+    #[Route('/{id}/related', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function addRelated(Note $note, #[MapRequestPayload] RelatedNotePayload $payload): JsonResponse
+    {
+        $this->denyUnlessOwner($note);
+
+        $related = $this->findOwnNote($payload->noteId);
+        if ($related === $note) {
+            throw new BadRequestHttpException('A note cannot be related to itself.');
+        }
+
+        if (!$note->related->contains($related)) {
+            $note->related->add($related);
+            $related->related->add($note);
+            $this->em->flush();
+        }
+
+        return $this->json(null, 204);
+    }
+
+    #[Route('/{id}/related/{relatedId}', requirements: ['id' => '\d+', 'relatedId' => '\d+'], methods: ['DELETE'])]
+    public function removeRelated(Note $note, string $relatedId): JsonResponse
+    {
+        $this->denyUnlessOwner($note);
+
+        $related = $this->findOwnNote($relatedId);
+        $note->related->removeElement($related);
+        $related->related->removeElement($note);
+        $this->em->flush();
+
+        return $this->json(null, 204);
+    }
+
     #[Route('/{id}', requirements: ['id' => '\d+'], methods: ['DELETE'])]
     public function delete(Note $note): JsonResponse
     {
@@ -161,14 +195,19 @@ class NotesController extends AbstractController
             return null;
         }
 
-        $parent = ctype_digit($id) ? $this->em->find(Note::class, $id) : null;
-        if ($parent === null) {
+        return $this->findOwnNote($id);
+    }
+
+    private function findOwnNote(string $id): Note
+    {
+        $note = ctype_digit($id) ? $this->em->find(Note::class, $id) : null;
+        if ($note === null) {
             throw $this->createNotFoundException();
         }
 
-        $this->denyUnlessOwner($parent);
+        $this->denyUnlessOwner($note);
 
-        return $parent;
+        return $note;
     }
 
     private function denyUnlessOwner(Note $note): void

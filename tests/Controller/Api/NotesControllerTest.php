@@ -182,6 +182,41 @@ final class NotesControllerTest extends WebTestCase
         self::assertFalse(json_decode((string) $client->getResponse()->getContent(), true)['autosave']);
     }
 
+    public function testRelatedNotesAreLinkedBothWays(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->purge($em);
+        $client->loginUser($this->createUser($em, 'notes-test'));
+
+        $first = $this->createNote($client, 'First');
+        $second = $this->createNote($client, 'Second');
+        $third = $this->createNote($client, 'Third');
+
+        $client->jsonRequest('POST', "/api/note/$first/related", ['noteId' => (string) $first]);
+        self::assertResponseStatusCodeSame(400);
+
+        $client->jsonRequest('POST', "/api/note/$first/related", ['noteId' => (string) $second]);
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('POST', "/api/note/$first/related", ['noteId' => (string) $second]);
+        self::assertResponseStatusCodeSame(204);
+        $client->jsonRequest('POST', "/api/note/$third/related", ['noteId' => (string) $first]);
+        self::assertResponseStatusCodeSame(204);
+
+        self::assertSame([(string) $second, (string) $third], $this->relatedIds($client, $first));
+        self::assertSame([(string) $first], $this->relatedIds($client, $second));
+        self::assertSame([(string) $first], $this->relatedIds($client, $third));
+
+        $client->jsonRequest('DELETE', "/api/note/$second/related/$first");
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame([(string) $third], $this->relatedIds($client, $first));
+        self::assertSame([], $this->relatedIds($client, $second));
+
+        $client->jsonRequest('DELETE', "/api/note/$third");
+        self::assertResponseStatusCodeSame(204);
+        self::assertSame([], $this->relatedIds($client, $first));
+    }
+
     public function testForeignNotesAreNotFound(): void
     {
         $client = static::createClient();
@@ -201,11 +236,25 @@ final class NotesControllerTest extends WebTestCase
             ['PUT', "/api/note/$foreign/autosave", ['content' => 'C']],
             ['PUT', "/api/note/$own/move", ['parentId' => (string) $foreign]],
             ['POST', '/api/note/create', ['title' => 'T', 'content' => 'C', 'parentId' => (string) $foreign]],
+            ['POST', "/api/note/$foreign/related", ['noteId' => (string) $own]],
+            ['POST', "/api/note/$own/related", ['noteId' => (string) $foreign]],
+            ['DELETE', "/api/note/$own/related/$foreign", null],
         ];
         foreach ($requests as [$method, $uri, $body]) {
             $client->jsonRequest($method, $uri, $body ?? []);
             self::assertResponseStatusCodeSame(404, "$method $uri");
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function relatedIds(KernelBrowser $client, int $id): array
+    {
+        $client->jsonRequest('GET', "/api/note/$id");
+        self::assertResponseIsSuccessful();
+
+        return json_decode((string) $client->getResponse()->getContent(), true)['relatedIds'];
     }
 
     protected function tearDown(): void
