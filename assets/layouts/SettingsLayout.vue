@@ -1,5 +1,5 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { t } from '@/i18n';
 import { useStylesStore } from '@/stores/styles';
@@ -8,6 +8,8 @@ import { countCssRules } from '@/utils/scopeCss';
 
 const stylesStore = useStylesStore();
 const usersStore = useUsersStore();
+
+onMounted(() => usersStore.load());
 
 const items = computed(() => [
     {

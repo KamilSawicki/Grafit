@@ -14,7 +14,7 @@ class UserController extends AbstractController {
         #[CurrentUser] User $user
     ): JsonResponse {
         return $this->json([
-            'id' => $user->getId(),
+            'id' => (string) $user->getId(),
             'login' => $user->getLogin(),
             'name' => $user->getName(),
             'isAdmin' => in_array('ROLE_ADMIN', $user->getRoles()),

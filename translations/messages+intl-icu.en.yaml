@@ -161,10 +161,10 @@ users:
     form:
         cancel: Cancel
         errors:
-            login_taken: This login is already taken.
             password_mismatch: The passwords do not match.
             password_required: Set a password for the new account.
             required: Fill in the name and the login.
+            save_failed: The user could not be saved. Try again.
         save: Save
         title_edit: Edit user
         title_new: New user

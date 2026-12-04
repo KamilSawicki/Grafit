@@ -6,6 +6,7 @@ import BaseInput from '@/components/ui/BaseInput.vue';
 import FormField from '@/components/ui/FormField.vue';
 import SegmentedControl from '@/components/ui/SegmentedControl.vue';
 import { t } from '@/i18n';
+import { useUserStore } from '@/stores/user';
 import { useUsersStore } from '@/stores/users';
 
 const props = defineProps({
@@ -17,9 +18,11 @@ const props = defineProps({
 
 const emit = defineEmits(['close']);
 
+const userStore = useUserStore();
 const usersStore = useUsersStore();
 
 const isNew = computed(() => props.user === null);
+const isSelf = computed(() => props.user?.id === userStore.user.id);
 const form = ref({
     name: props.user?.name ?? '',
     login: props.user?.login ?? '',
@@ -46,9 +49,6 @@ function validate() {
     if (password !== passwordRepeat) {
         return t('users.form.errors.password_mismatch');
     }
-    if (usersStore.isLoginTaken(login.trim(), props.user?.id)) {
-        return t('users.form.errors.login_taken');
-    }
 
     return '';
 }
@@ -60,12 +60,27 @@ async function save() {
         return;
     }
 
-    const data = { name: form.value.name.trim(), login: form.value.login.trim(), role: form.value.role };
+    const data = {
+        name: form.value.name.trim(),
+        login: form.value.login.trim(),
+        role: form.value.role,
+        password: form.value.password,
+    };
 
-    if (isNew.value) {
-        await usersStore.create(data);
-    } else {
-        await usersStore.update(props.user.id, data);
+    try {
+        if (isNew.value) {
+            await usersStore.create(data);
+        } else {
+            await usersStore.update(props.user.id, data);
+        }
+    } catch (exception) {
+        const violations = exception.response?.data?.violations ?? [];
+
+        error.value = violations.length
+            ? violations.map((violation) => violation.title).join(' ')
+            : t('users.form.errors.save_failed');
+
+        return;
     }
 
     emit('close');
@@ -85,7 +100,7 @@ async function save() {
             <FormField :label="$t('user.login.label', {}, 'fields')">
                 <BaseInput v-model="form.login" monospace autocomplete="off" />
             </FormField>
-            <FormField :label="$t('user.role.label', {}, 'fields')">
+            <FormField v-if="!isSelf" :label="$t('user.role.label', {}, 'fields')">
                 <SegmentedControl v-model="form.role" :options="roleOptions" class="user-form__roles" />
             </FormField>
             <div class="user-form__passwords">
