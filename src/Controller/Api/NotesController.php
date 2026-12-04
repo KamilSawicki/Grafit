@@ -84,7 +84,7 @@ class NotesController extends AbstractController
         $note->content = $payload->content;
         $note->css = $payload->css;
         $note->aiAccess = $payload->aiAccess;
-        $note->hash = $this->hash($note);
+        $note->hash = $note->contentHash();
         $note->parent = $this->findParent($payload->parentId);
 
         $this->em->persist($note);
@@ -104,7 +104,7 @@ class NotesController extends AbstractController
         $note->css = $payload->css;
         $note->aiAccess = $payload->aiAccess;
         $note->autosave = false;
-        $hash = $this->hash($note);
+        $hash = $note->contentHash();
 
         if ($hash !== $note->hash) {
             $note->hash = $hash;
@@ -215,11 +215,6 @@ class NotesController extends AbstractController
         if ($note->user !== $this->getUser()) {
             throw $this->createNotFoundException();
         }
-    }
-
-    private function hash(Note $note): string
-    {
-        return md5((string) json_encode([$note->content, $note->css]));
     }
 
     private function addRevision(Note $note): void

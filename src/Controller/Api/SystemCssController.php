@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Controller\Api;
 
 use App\Dto\Api\CssPayload;
-use App\Entity\SystemConfig;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Enum\SystemConfigKey;
+use App\Service\SystemConfigStore;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
@@ -17,32 +17,21 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 #[IsGranted('ROLE_USER')]
 class SystemCssController extends AbstractController
 {
-    private const KEY = 'system_css';
-
     public function __construct(
-        private readonly EntityManagerInterface $em
+        private readonly SystemConfigStore $config,
     ) {}
 
     #[Route('', methods: ['GET'])]
     public function show(): JsonResponse
     {
-        return $this->json(new CssPayload($this->em->find(SystemConfig::class, self::KEY)?->value ?? ''));
+        return $this->json(new CssPayload($this->config->get(SystemConfigKey::SystemCss) ?? ''));
     }
 
     #[Route('', methods: ['PUT'])]
     #[IsGranted('ROLE_ADMIN')]
     public function edit(#[MapRequestPayload] CssPayload $payload): JsonResponse
     {
-        $config = $this->em->find(SystemConfig::class, self::KEY);
-
-        if ($config === null) {
-            $config = new SystemConfig();
-            $config->key = self::KEY;
-            $this->em->persist($config);
-        }
-
-        $config->value = $payload->css;
-        $this->em->flush();
+        $this->config->set(SystemConfigKey::SystemCss, $payload->css);
 
         return $this->json($payload);
     }

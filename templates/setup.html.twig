@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'setup.title'|trans }} · NotingApp{% endblock %}
+
+{% block stylesheets %}
+    {{ vite_entry_link_tags('setup') }}
+{% endblock %}
+
+{% block javascripts %}
+    {{ vite_entry_script_tags('setup') }}
+{% endblock %}
+
+{% block body %}
+    <div id="app"></div>
+    {{ include('_translations.html.twig') }}
+{% endblock %}

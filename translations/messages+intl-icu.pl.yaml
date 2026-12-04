@@ -1,0 +1,208 @@
+editor:
+    hidden:
+        button: Dane wrażliwe
+    placeholder:
+        code: kod
+        column: Kolumna {number}
+        hidden_description: opis
+        hidden_value: wartość wrażliwa
+        text: tekst
+    tools:
+        bold: Pogrubienie (Ctrl+B)
+        bullet_list: Lista punktowana
+        code_block: Blok kodu
+        heading: Nagłówek {level}
+        hidden: Wstaw dane wrażliwe (Ctrl+Shift+H)
+        horizontal_rule: Linia pozioma
+        inline_code: Kod w tekście
+        italic: Kursywa (Ctrl+I)
+        label: Formatowanie
+        link: Link
+        ordered_list: Lista numerowana
+        quote: Cytat
+        strikethrough: Przekreślenie
+        table: Tabela
+        task_list: Lista zadań
+home:
+    empty: Wybierz notatkę z drzewa lub utwórz nową.
+    show_sidebar: Pokaż drzewo notatek
+    toggle_side_panel: Pokaż panel boczny
+login:
+    submit: Zaloguj się
+    subtitle: Konta zakłada administrator aplikacji.
+    title: Logowanie
+not_found:
+    back: Wróć do notatek
+    title: Nie znaleziono strony
+note:
+    ai:
+        deny: Brak dostępu
+        full: Pełny dostęp
+        read: Tylko odczyt
+    ai_access: Dostęp agenta AI (MCP) do tej notatki
+    breadcrumb_root: Notatki
+    default_title: Nowa notatka
+    delete:
+        cancel: Anuluj
+        confirm: Usuń
+        message: '{subnotes, plural, =0 {Notatka „{title}” zostanie usunięta.} one {Notatka „{title}” i # podnotatka zostaną usunięte.} few {Notatka „{title}” i # podnotatki zostaną usunięte.} many {Notatka „{title}” i # podnotatek zostaną usunięte.} other {Notatka „{title}” i # podnotatki zostaną usunięte.}}'
+        title: Usunąć notatkę?
+    editor_label: Treść notatki
+    export:
+        anonymous: Eksport anonimowy
+        anonymous_description: Bez danych wrażliwych, autora i metadanych.
+        full: Eksportuj PDF
+        full_description: Pełna notatka z wybranymi opcjami.
+        more: Więcej opcji eksportu
+    footer:
+        ai: 'AI: {mode}'
+        autosave:
+            error: Autozapis nie powiódł się
+            saved: Autozapis {time}
+            saving: Autozapis…
+        hidden: '{count, plural, one {# fragment wrażliwy} few {# fragmenty wrażliwe} many {# fragmentów wrażliwych} other {# fragmentu wrażliwego}}'
+        saved: Zapisano
+        unsaved: Niezapisane zmiany
+    hidden:
+        title: Dane wrażliwe · {description}
+    mode:
+        edit: Edycja
+        preview: Podgląd
+        split: Podział
+    not_found: Ta notatka nie istnieje.
+    save: Zapisz
+    save_shortcut: Zapisz (Ctrl+S)
+    title_label: Tytuł notatki
+    version_banner:
+        close: Zamknij
+        meta: '{date} · {author} · tylko do odczytu'
+        restore: Przywróć tę wersję
+        title: Wersja archiwalna
+    words: '{count, plural, one {# słowo} few {# słowa} many {# słów} other {# słowa}}'
+note_css:
+    all_my_notes: wszystkie moje notatki · {rules}
+    cascade: Kaskada · każdy poziom nadpisuje poprzedni
+    edit: Edytuj
+    level:
+        app: Aplikacja
+        note: Ta notatka
+        user: Mój styl
+    optional: opcjonalnie · {rules}
+    preview: Podgląd
+    rules: '{count, plural, =0 {brak reguł} one {# reguła} few {# reguły} many {# reguł} other {# reguły}}'
+    save: Zapisz
+    shared: wspólny · {rules}
+note_tree:
+    ai_denied: Agent AI nie ma dostępu do tej notatki
+    collapse: Zwiń
+    delete: Usuń notatkę
+    empty: Brak notatek
+    expand: Rozwiń
+    no_matches: Żadna notatka nie pasuje do wyszukiwania.
+related:
+    add: Dodaj powiązaną notatkę
+    change_parent: Zmień notatkę nadrzędną
+    description: Powiązania są niezależne od drzewa i widoczne w obu notatkach.
+    done: Gotowe
+    empty: Brak powiązanych notatek
+    no_parent: Brak notatki nadrzędnej (najwyższy poziom)
+    no_results: Brak pasujących notatek
+    parent: Notatka nadrzędna
+    remove: Usuń powiązanie
+    remove_parent: Przenieś na najwyższy poziom
+    top_level: najwyższy poziom
+settings:
+    back: ← Notatki
+    css:
+        description: Bazowe style każdej notatki wszystkich użytkowników. CSS użytkownika i CSS notatki je nadpisują.
+        save: Zapisz
+        title: Systemowy CSS
+    logout: Wyloguj się
+    title: Ustawienia
+    users:
+        description: Rejestracja jest wyłączona — konta zakłada i usuwa tylko administrator.
+        nav_description: '{count, plural, one {# konto} few {# konta} many {# kont} other {# konta}}'
+        title: Użytkownicy
+setup:
+    admin:
+        description: Utwórz pierwsze konto. Otrzyma uprawnienia administratora i będzie mogło dodawać kolejnych użytkowników.
+        save: Utwórz konto
+        title: Konto administratora
+    back: Wstecz
+    domain:
+        description: Podaj domenę, pod którą działa aplikacja (opcjonalnie z portem), bez protokołu i ścieżki.
+        ignore: Ignoruj
+        save: Zapisz
+        title: Domena aplikacji
+        unverified: Nie udało się zweryfikować, że aplikacja działa pod adresem {domain}. Domena została zapisana. Sprawdź konfigurację DNS i serwera WWW i zapisz ponownie albo zignoruj ostrzeżenie, aby kontynuować.
+    done:
+        description: Konto administratora zostało utworzone i możesz od razu korzystać z aplikacji.
+        open: Otwórz NotingApp
+        redirect: 'Przekierowanie do aplikacji za {seconds, plural, one {# sekundę} few {# sekundy} many {# sekund} other {# sekundy}}…'
+        title: Konfiguracja zakończona
+    error: Nie udało się zapisać konfiguracji. Spróbuj ponownie.
+    next: Dalej
+    step: Krok {current} z {total}
+    title: Konfiguracja
+    unavailable: Nie udało się wczytać konfiguratora. Spróbuj ponownie za chwilę.
+    welcome:
+        description: Skonfiguruj aplikację przed pierwszym użyciem. Zacznij od wyboru języka interfejsu.
+        title: Witaj w NotingApp
+side_panel:
+    close: Zamknij panel
+    empty:
+        css: Wybierz notatkę, aby zobaczyć jej styl.
+        related: Wybierz notatkę, aby zobaczyć powiązane notatki.
+        versions: Wybierz notatkę, aby zobaczyć jej wersje.
+    tabs:
+        css: Styl CSS
+        related: Powiązane
+        versions: Wersje
+sidebar:
+    hide: Ukryj drzewo notatek
+    new_root_note: Nowa notatka najwyższego poziomu
+    settings: Ustawienia
+    tree_label: Drzewo notatek
+unavailable:
+    message: NotingApp nie może wczytać Twoich danych. Spróbuj ponownie za chwilę.
+    retry: Spróbuj ponownie
+    title: Chwilowo niedostępne
+user:
+    roles:
+        admin: Administrator
+        user: Użytkownik
+users:
+    add: + Dodaj użytkownika
+    columns:
+        actions: Akcje
+        last_login: Ostatnie logowanie
+        login: Login
+        name: Imię i nazwisko
+        role: Rola
+    delete:
+        button: Usuń
+        confirm: Usuń konto
+        message: Konto „{login}” zostanie usunięte razem ze wszystkimi notatkami użytkownika.
+        title: Usunąć konto?
+    edit: Edytuj
+    form:
+        cancel: Anuluj
+        errors:
+            password_mismatch: Hasła nie są zgodne.
+            password_required: Ustaw hasło dla nowego konta.
+            required: Uzupełnij imię i nazwisko oraz login.
+            save_failed: Nie udało się zapisać użytkownika. Spróbuj ponownie.
+        save: Zapisz
+        title_edit: Edycja użytkownika
+        title_new: Nowy użytkownik
+    never: nigdy
+    self: (ty)
+versions:
+    created: utworzono
+    current: Bieżąca wersja
+    description: Wersje zapisują się automatycznie co godzinę edycji. Kliknij wersję, aby ją podejrzeć.
+    meta: '{author} · {words}'
+    now: teraz · {words}
+    save: Zapisz bieżącą wersję
+welcome_note:
+    title: Witaj w NotingApp

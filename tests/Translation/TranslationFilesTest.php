@@ -33,6 +33,19 @@ final class TranslationFilesTest extends TestCase
         $this->assertSortedAndNested(Yaml::parseFile($path), basename($path));
     }
 
+    #[DataProvider('translationFiles')]
+    public function testHasSameKeysAsEnglish(string $path): void
+    {
+        $english = \dirname($path).'/'.preg_replace('/\.[a-z]{2}(_[A-Z]{2})?\.yaml$/', '.en.yaml', basename($path));
+        self::assertFileExists($english, \sprintf('"%s" has no English counterpart.', basename($path)));
+
+        self::assertSame(
+            $this->flattenKeys(Yaml::parseFile($english)),
+            $this->flattenKeys(Yaml::parseFile($path)),
+            \sprintf('"%s" should have the same keys as "%s".', basename($path), basename($english)),
+        );
+    }
+
     public static function translationFiles(): iterable
     {
         $files = Finder::create()->files()->in(\dirname(__DIR__, 2).'/translations')->name('*.yaml');
@@ -40,6 +53,20 @@ final class TranslationFilesTest extends TestCase
         foreach ($files as $file) {
             yield $file->getFilename() => [$file->getPathname()];
         }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function flattenKeys(array $messages, string $prefix = ''): array
+    {
+        $keys = [];
+        foreach ($messages as $key => $message) {
+            $path = $prefix.$key;
+            $keys = [...$keys, ...(\is_array($message) ? $this->flattenKeys($message, $path.'.') : [$path])];
+        }
+
+        return $keys;
     }
 
     private function assertSortedAndNested(array $messages, string $path): void

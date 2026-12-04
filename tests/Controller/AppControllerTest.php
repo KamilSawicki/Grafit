@@ -41,6 +41,7 @@ final class AppControllerTest extends WebTestCase
     public function testRootRedirectsAnonymousUserToLogin(): void
     {
         $client = static::createClient();
+        $this->ensureUser();
         $client->request('GET', '/');
 
         self::assertResponseRedirects('http://localhost/login');
@@ -65,6 +66,12 @@ final class AppControllerTest extends WebTestCase
     private function createAuthenticatedClient(): KernelBrowser
     {
         $client = static::createClient();
+
+        return $client->loginUser($this->ensureUser());
+    }
+
+    private function ensureUser(): User
+    {
         $em = static::getContainer()->get(EntityManagerInterface::class);
 
         $user = $em->getRepository(User::class)->findOneBy(['login' => 'app-test'])
@@ -72,6 +79,6 @@ final class AppControllerTest extends WebTestCase
         $em->persist($user);
         $em->flush();
 
-        return $client->loginUser($user);
+        return $user;
     }
 }

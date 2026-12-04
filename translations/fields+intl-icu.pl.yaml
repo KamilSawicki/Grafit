@@ -1,0 +1,33 @@
+login:
+    username:
+        placeholder: np. anna
+note:
+    css:
+        placeholder: "h2 '{' color: … '}'"
+    title:
+        placeholder: Bez tytułu
+related:
+    search:
+        placeholder: Szukaj notatek…
+setup:
+    domain:
+        label: Domena
+        placeholder: notatki.example.com
+    language:
+        label: Język
+sidebar:
+    search:
+        placeholder: Szukaj w drzewie…
+user:
+    login:
+        label: Login
+    name:
+        label: Imię i nazwisko
+    password:
+        label: Hasło
+        new_label: Nowe hasło
+        unchanged: bez zmian
+    password_repeat:
+        label: Powtórz hasło
+    role:
+        label: Rola

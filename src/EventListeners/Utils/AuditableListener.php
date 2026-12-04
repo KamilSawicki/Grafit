@@ -26,8 +26,8 @@ class AuditableListener
             return;
         }
 
-        $entity->createdBy = $this->security->getUser()?->getUserIdentifier();
-        $entity->updatedBy = $entity->createdBy;
+        $entity->createdBy ??= $this->security->getUser()?->getUserIdentifier();
+        $entity->updatedBy ??= $entity->createdBy;
     }
 
     public function preUpdate(PreUpdateEventArgs $args): void

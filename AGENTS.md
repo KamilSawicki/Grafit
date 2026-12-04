@@ -105,6 +105,15 @@ things up in the project instead of relying on memory:
 - Docs: https://symfony.com/doc/current/ (switch to the version matching
   `composer.json` if it differs).
 
+## Welcome note
+
+Every new account gets a welcome note: a short guide to what the application offers and where
+to find it, rendered from `templates/notes/welcome.{locale}.md.twig` in the application language.
+
+When committing a change that adds or changes a user-facing feature, update these templates
+(if they exist) in the same commit: describe the new feature in every language, and remove or
+correct anything the change made inaccurate. Describe only features that already work.
+
 ## Translations                         
 
  Split translations into domains: messages, fields, validators, emails. Sort keys alphabetically and keep a nested structure in the YAML files.

@@ -9,6 +9,12 @@ note:
 related:
     search:
         placeholder: Search notes…
+setup:
+    domain:
+        label: Domain
+        placeholder: notes.example.com
+    language:
+        label: Language
 sidebar:
     search:
         placeholder: Search the tree…

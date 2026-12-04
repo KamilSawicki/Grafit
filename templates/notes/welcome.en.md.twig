@@ -1,0 +1,39 @@
+# Welcome to NotingApp, {{ name|raw }}!
+
+This note is a short guide to the application. You can edit it, keep it as a cheat sheet or delete it.
+
+## Note tree
+
+The tree on the left holds all your notes.
+
+- **+** creates a new top-level note.
+- The search box above the tree filters notes by title.
+- The arrows expand and collapse subnotes; **×** deletes a note together with its subnotes.
+
+## Editor
+
+- The note title is edited above the editor.
+- **Edit**, **Preview** and **Split** switch between the Markdown source, the rendered note and both side by side.
+- The toolbar inserts headings, formatting, lists, task lists, quotes, code, tables and links. Shortcuts: **Ctrl+B** bold, **Ctrl+I** italic.
+- **Sensitive data** (**Ctrl+Shift+H**) marks a fragment such as a password together with its description; the preview highlights it.
+- **Save** (**Ctrl+S**) saves the note. A new version is created only when the content or the CSS changes; unsaved edits are autosaved as a draft after a few seconds.
+- The list in the header (**Full access**, **Read only**, **No access**) sets the AI agent's (MCP) access to the note.
+
+## Side panel
+
+The button in the top right corner of a note opens the side panel with three tabs:
+
+| Tab | What it does |
+| --- | --- |
+| **CSS style** | Styles of the note in three levels: the application style, your own style for all your notes and the style of this note. Each level overrides the previous one. |
+| **Versions** | Saved versions of the note: click one to preview it and restore it if needed. |
+| **Related** | The parent note (change it or move the note to the top level) and related notes, which are visible in both linked notes. |
+
+## Settings
+
+Administrators open **Settings** at the bottom of the note tree:
+
+- **Users**: adding, editing and deleting accounts. Registration is disabled, so only an administrator creates accounts.
+- **System CSS**: the base style of every note of every user.
+
+Other users find the **Log out** button in the same place.

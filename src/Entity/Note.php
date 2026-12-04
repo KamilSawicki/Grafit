@@ -65,4 +65,9 @@ class Note implements AuditableInterface, TimestamptableInterface, UserFkInterfa
         $this->subs = new ArrayCollection();
         $this->related = new ArrayCollection();
     }
+
+    public function contentHash(): string
+    {
+        return md5((string) json_encode([$this->content, $this->css]));
+    }
 }

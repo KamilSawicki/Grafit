@@ -123,6 +123,31 @@ settings:
         description: Registration is disabled — only an administrator creates and deletes accounts.
         nav_description: '{count, plural, one {# account} other {# accounts}}'
         title: Users
+setup:
+    admin:
+        description: Create the first account. It gets administrator rights and can add further users.
+        save: Create account
+        title: Administrator account
+    back: Back
+    domain:
+        description: Enter the domain under which the application is available, optionally with a port, without the protocol and path.
+        ignore: Ignore
+        save: Save
+        title: Application domain
+        unverified: Could not verify that the application is available at {domain}. The domain has been saved. Check the DNS and web server configuration and save again, or ignore the warning to continue.
+    done:
+        description: The administrator account has been created and you can start using the application right away.
+        open: Open NotingApp
+        redirect: 'Redirecting to the application in {seconds, plural, one {# second} other {# seconds}}…'
+        title: Setup complete
+    error: The configuration could not be saved. Try again.
+    next: Next
+    step: Step {current} of {total}
+    title: Setup
+    unavailable: The setup could not be loaded. Try again in a moment.
+    welcome:
+        description: Configure the application before its first use. Start by choosing the language of the interface.
+        title: Welcome to NotingApp
 side_panel:
     close: Close panel
     empty:
@@ -179,3 +204,5 @@ versions:
     meta: '{author} · {words}'
     now: now · {words}
     save: Save current version
+welcome_note:
+    title: Welcome to NotingApp

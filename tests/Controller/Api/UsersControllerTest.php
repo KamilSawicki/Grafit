@@ -90,7 +90,14 @@ final class UsersControllerTest extends WebTestCase
         self::assertSame(['name' => 'New User', 'login' => 'users-new', 'role' => 'admin', 'lastLoginAt' => null], array_diff_key($this->response(), ['id' => true]));
 
         $created = $this->em->getRepository(User::class)->findOneBy(['login' => 'users-new']);
+        self::assertNotNull($created);
         self::assertContains('ROLE_ADMIN', $created->getRoles());
+
+        $notes = $this->em->getRepository(Note::class)->findBy(['user' => $created]);
+        self::assertCount(1, $notes);
+        self::assertSame('Welcome to NotingApp', $notes[0]->title);
+        self::assertStringStartsWith("# Welcome to NotingApp, New User!\n", $notes[0]->content);
+        self::assertSame('users-new', $notes[0]->createdBy);
         self::assertTrue(static::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($created, 'secret'));
     }
 
