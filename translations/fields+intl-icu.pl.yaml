@@ -24,6 +24,7 @@ user:
     name:
         label: Imię i nazwisko
     password:
+        current_label: Obecne hasło
         label: Hasło
         new_label: Nowe hasło
         unchanged: bez zmian

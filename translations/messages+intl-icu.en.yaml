@@ -118,6 +118,19 @@ settings:
         save: Save
         title: System CSS
     logout: Log out
+    password:
+        description: Change the password you use to sign in. You need your current password to set a new one.
+        errors:
+            failed: The password could not be changed. Try again.
+            mismatch: The new passwords do not match.
+            required: Fill in the current and the new password.
+        nav_description: Sign-in password
+        save: Change password
+        saved: The password has been changed.
+        title: Password
+    sections:
+        account: Your account
+        admin: Administration
     title: Settings
     users:
         description: Registration is disabled — only an administrator creates and deletes accounts.

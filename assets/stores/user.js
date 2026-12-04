@@ -25,5 +25,9 @@ export const useUserStore = defineStore('user', () => {
         };
     }
 
-    return { user, load };
+    async function changePassword(currentPassword, newPassword) {
+        await api.put('/me/password', { currentPassword, newPassword });
+    }
+
+    return { user, load, changePassword };
 });

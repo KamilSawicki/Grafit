@@ -3,25 +3,50 @@ import { computed, onMounted } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { t } from '@/i18n';
 import { useStylesStore } from '@/stores/styles';
+import { useUserStore } from '@/stores/user';
 import { useUsersStore } from '@/stores/users';
 import { countCssRules } from '@/utils/scopeCss';
 
 const stylesStore = useStylesStore();
+const userStore = useUserStore();
 const usersStore = useUsersStore();
 
-onMounted(() => usersStore.load());
+onMounted(() => {
+    if (userStore.user.isAdmin) {
+        usersStore.load();
+    }
+});
 
-const items = computed(() => [
+const sections = computed(() => [
     {
-        to: { name: 'settings-users' },
-        label: t('settings.users.title'),
-        description: t('settings.users.nav_description', { count: usersStore.users.length }),
+        title: t('settings.sections.account'),
+        items: [
+            {
+                to: { name: 'settings-password' },
+                label: t('settings.password.title'),
+                description: t('settings.password.nav_description'),
+            },
+        ],
     },
-    {
-        to: { name: 'settings-css' },
-        label: t('settings.css.title'),
-        description: t('note_css.rules', { count: countCssRules(stylesStore.appCss) }),
-    },
+    ...(userStore.user.isAdmin
+        ? [
+              {
+                  title: t('settings.sections.admin'),
+                  items: [
+                      {
+                          to: { name: 'settings-users' },
+                          label: t('settings.users.title'),
+                          description: t('settings.users.nav_description', { count: usersStore.users.length }),
+                      },
+                      {
+                          to: { name: 'settings-css' },
+                          label: t('settings.css.title'),
+                          description: t('note_css.rules', { count: countCssRules(stylesStore.appCss) }),
+                      },
+                  ],
+              },
+          ]
+        : []),
 ]);
 </script>
 
@@ -33,17 +58,20 @@ const items = computed(() => [
             }}</BaseButton>
             <h1 class="settings-layout__title">{{ $t('settings.title') }}</h1>
 
-            <nav class="settings-layout__items" :aria-label="$t('settings.title')">
-                <RouterLink
-                    v-for="item in items"
-                    :key="item.label"
-                    :to="item.to"
-                    class="settings-layout__item"
-                    active-class="settings-layout__item--active"
-                >
-                    <span class="settings-layout__item-label">{{ item.label }}</span>
-                    <span class="settings-layout__item-description">{{ item.description }}</span>
-                </RouterLink>
+            <nav class="settings-layout__sections" :aria-label="$t('settings.title')">
+                <section v-for="section in sections" :key="section.title" class="settings-layout__section">
+                    <h2 class="settings-layout__section-title">{{ section.title }}</h2>
+                    <RouterLink
+                        v-for="item in section.items"
+                        :key="item.label"
+                        :to="item.to"
+                        class="settings-layout__item"
+                        active-class="settings-layout__item--active"
+                    >
+                        <span class="settings-layout__item-label">{{ item.label }}</span>
+                        <span class="settings-layout__item-description">{{ item.description }}</span>
+                    </RouterLink>
+                </section>
             </nav>
 
             <a href="/logout" class="settings-layout__logout">{{ $t('settings.logout') }}</a>
@@ -84,9 +112,25 @@ const items = computed(() => [
         font-weight: 600;
     }
 
-    &__items {
+    &__sections {
         display: flex;
         flex-direction: column;
+        gap: 16px;
+    }
+
+    &__section {
+        display: flex;
+        flex-direction: column;
+    }
+
+    &__section-title {
+        margin: 0;
+        padding: 0 10px 6px;
+        color: var(--color-text-muted);
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
     }
 
     &__item {

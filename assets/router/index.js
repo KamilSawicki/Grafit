@@ -26,22 +26,28 @@ const router = createRouter({
         {
             path: '/settings',
             component: () => import('@/layouts/SettingsLayout.vue'),
-            meta: { requiresAdmin: true },
             children: [
                 {
                     path: '',
                     name: 'settings',
-                    redirect: { name: 'settings-users' },
+                    redirect: { name: 'settings-password' },
+                },
+                {
+                    path: 'password',
+                    name: 'settings-password',
+                    component: () => import('@/views/settings/SettingsPasswordView.vue'),
                 },
                 {
                     path: 'users',
                     name: 'settings-users',
                     component: () => import('@/views/settings/SettingsUsersView.vue'),
+                    meta: { requiresAdmin: true },
                 },
                 {
                     path: 'css',
                     name: 'settings-css',
                     component: () => import('@/views/settings/SettingsCssView.vue'),
+                    meta: { requiresAdmin: true },
                 },
             ],
         },

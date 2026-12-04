@@ -118,6 +118,19 @@ settings:
         save: Zapisz
         title: Systemowy CSS
     logout: Wyloguj się
+    password:
+        description: Zmień hasło, którym logujesz się do aplikacji. Do ustawienia nowego potrzebne jest obecne hasło.
+        errors:
+            failed: Nie udało się zmienić hasła. Spróbuj ponownie.
+            mismatch: Nowe hasła nie są zgodne.
+            required: Uzupełnij obecne i nowe hasło.
+        nav_description: Hasło do logowania
+        save: Zmień hasło
+        saved: Hasło zostało zmienione.
+        title: Hasło
+    sections:
+        account: Twoje konto
+        admin: Administracja
     title: Ustawienia
     users:
         description: Rejestracja jest wyłączona — konta zakłada i usuwa tylko administrator.
