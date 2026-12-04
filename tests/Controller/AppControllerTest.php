@@ -38,6 +38,22 @@ final class AppControllerTest extends WebTestCase
         self::assertSame('Search the tree…', $translations['fields']['sidebar.search.placeholder']);
     }
 
+    public function testRootRedirectsAnonymousUserToLogin(): void
+    {
+        $client = static::createClient();
+        $client->request('GET', '/');
+
+        self::assertResponseRedirects('http://localhost/login');
+    }
+
+    public function testRootRedirectsLoggedInUserToApp(): void
+    {
+        $client = $this->createAuthenticatedClient();
+        $client->request('GET', '/');
+
+        self::assertResponseRedirects('/app');
+    }
+
     public function testRejectsNonGetRequests(): void
     {
         $client = static::createClient();
