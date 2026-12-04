@@ -1,4 +1,6 @@
-:root {
+@mixin light {
+    color-scheme: light;
+
     --color-bg: oklch(0.985 0.003 75);
     --color-bg-sunken: oklch(0.97 0.004 75);
     --color-surface: oklch(0.995 0.004 85);
@@ -55,6 +57,94 @@
     --color-diff-added: oklch(0.45 0.1 150);
     --color-diff-removed: oklch(0.5 0.15 25);
 
+    --note-text: #2b2722;
+    --note-muted: #6b6357;
+    --note-link: #2f6b4a;
+    --note-code-bg: #f1ece2;
+    --note-border: #ddd5c6;
+    --note-row-alt: #faf7f1;
+
+    --shadow-control: 0 1px 2px oklch(0.2 0.02 75 / 0.12);
+    --shadow-dialog: 0 24px 60px oklch(0.2 0.02 75 / 0.2);
+    --shadow-popover: 0 12px 32px oklch(0.2 0.02 75 / 0.12);
+    --shadow-overlay: -12px 0 32px oklch(0.2 0.02 75 / 0.14);
+}
+
+@mixin dark {
+    color-scheme: dark;
+
+    --color-bg: oklch(0.2 0.006 75);
+    --color-bg-sunken: oklch(0.175 0.006 75);
+    --color-surface: oklch(0.225 0.007 75);
+    --color-editor-bg: oklch(0.21 0.006 75);
+    --color-hover: oklch(0.3 0.008 75);
+    --color-hover-subtle: oklch(0.27 0.008 75);
+    --color-selected: oklch(0.33 0.014 80);
+
+    --color-text: oklch(0.92 0.008 75);
+    --color-text-secondary: oklch(0.8 0.01 75);
+    --color-text-muted: oklch(0.68 0.01 75);
+    --color-text-control: oklch(0.85 0.01 75);
+    --color-text-faint: oklch(0.62 0.01 75);
+    --color-text-inverse: oklch(0.2 0.006 75);
+    --color-primary-hover: oklch(0.82 0.01 75);
+
+    --color-border: oklch(0.34 0.008 75);
+    --color-border-strong: oklch(0.38 0.008 75);
+    --color-border-subtle: oklch(0.3 0.007 75);
+    --color-border-hover: oklch(0.5 0.01 75);
+    --color-divider: oklch(0.29 0.007 75);
+
+    --color-accent: oklch(0.72 0.12 150);
+    --color-accent-hover: oklch(0.8 0.12 150);
+    --color-accent-selection: oklch(0.42 0.07 150);
+    --color-accent-drop: oklch(0.36 0.06 150);
+    --color-accent-soft: oklch(0.32 0.04 150);
+    --color-accent-strong: oklch(0.8 0.12 150);
+
+    --color-overlay: oklch(0 0 0 / 0.55);
+
+    --color-danger: oklch(0.7 0.16 25);
+    --color-danger-hover: oklch(0.76 0.16 25);
+    --color-danger-bg: oklch(0.33 0.07 25);
+
+    --color-hidden-text: oklch(0.84 0.1 75);
+    --color-hidden-bg: oklch(0.3 0.05 80);
+    --color-hidden-bg-hover: oklch(0.35 0.06 80);
+    --color-hidden-border: oklch(0.58 0.1 75);
+
+    --color-ai-denied: oklch(0.58 0.008 75);
+    --color-ai-denied-border: oklch(0.44 0.008 75);
+    --color-ai-denied-strike: oklch(0.52 0.008 75);
+    --color-ai-denied-bg: oklch(0.225 0.007 75);
+
+    --color-css-app: oklch(0.82 0.01 75);
+    --color-css-app-bg: oklch(0.3 0.006 75);
+    --color-css-user: oklch(0.8 0.11 150);
+    --color-css-user-bg: oklch(0.3 0.04 150);
+    --color-css-note: oklch(0.82 0.11 320);
+    --color-css-note-bg: oklch(0.3 0.05 320);
+    --color-css-note-border: oklch(0.52 0.08 320);
+
+    --color-diff-added: oklch(0.76 0.12 150);
+    --color-diff-removed: oklch(0.74 0.14 25);
+
+    --note-text: oklch(0.9 0.01 75);
+    --note-muted: oklch(0.72 0.012 75);
+    --note-link: oklch(0.78 0.11 150);
+    --note-code-bg: oklch(0.28 0.01 75);
+    --note-border: oklch(0.38 0.012 75);
+    --note-row-alt: oklch(0.245 0.008 75);
+
+    --shadow-control: 0 1px 2px oklch(0 0 0 / 0.4);
+    --shadow-dialog: 0 24px 60px oklch(0 0 0 / 0.55);
+    --shadow-popover: 0 12px 32px oklch(0 0 0 / 0.45);
+    --shadow-overlay: -12px 0 32px oklch(0 0 0 / 0.5);
+}
+
+:root {
+    @include light;
+
     --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
     --font-mono: 'IBM Plex Mono', monospace;
     --font-serif: 'IBM Plex Serif', Georgia, serif;
@@ -65,12 +155,17 @@
     --radius-lg: 12px;
     --radius-pill: 999px;
 
-    --shadow-control: 0 1px 2px oklch(0.2 0.02 75 / 0.12);
-    --shadow-dialog: 0 24px 60px oklch(0.2 0.02 75 / 0.2);
-    --shadow-popover: 0 12px 32px oklch(0.2 0.02 75 / 0.12);
-    --shadow-overlay: -12px 0 32px oklch(0.2 0.02 75 / 0.14);
-
     --sidebar-width: 268px;
     --settings-nav-width: 248px;
     --side-panel-width: 320px;
+}
+
+:root[data-theme='dark'] {
+    @include dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-theme='system'] {
+        @include dark;
+    }
 }

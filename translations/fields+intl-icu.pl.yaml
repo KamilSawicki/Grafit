@@ -1,3 +1,6 @@
+appearance:
+    theme:
+        label: Motyw
 login:
     username:
         placeholder: np. anna

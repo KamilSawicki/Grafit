@@ -32,6 +32,7 @@ final class AppControllerTest extends WebTestCase
         $crawler = $client->request('GET', '/app');
 
         self::assertSelectorExists('html[lang="en"]');
+        self::assertSelectorExists('html[data-theme="system"]');
 
         $translations = json_decode($crawler->filter('script#translations')->text(), true, flags: \JSON_THROW_ON_ERROR);
         self::assertSame('Settings', $translations['messages']['sidebar.settings']);

@@ -112,6 +112,13 @@ related:
     remove_parent: Przenieś na najwyższy poziom
     top_level: najwyższy poziom
 settings:
+    appearance:
+        description: Wybierz motyw kolorystyczny aplikacji. Wybór zapisuje się w tej przeglądarce.
+        themes:
+            dark: Ciemny
+            light: Jasny
+            system: Systemowy
+        title: Wygląd
     back: ← Notatki
     css:
         description: Bazowe style każdej notatki wszystkich użytkowników. CSS użytkownika i CSS notatki je nadpisują.

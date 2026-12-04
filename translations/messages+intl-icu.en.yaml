@@ -112,6 +112,13 @@ related:
     remove_parent: Move to top level
     top_level: top level
 settings:
+    appearance:
+        description: Choose the colour theme of the application. The choice is saved in this browser.
+        themes:
+            dark: Dark
+            light: Light
+            system: System
+        title: Appearance
     back: ← Notes
     css:
         description: Base styles for every note of every user. Each user's own CSS and the note's CSS override them.

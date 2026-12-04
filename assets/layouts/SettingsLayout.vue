@@ -1,6 +1,7 @@
 <script setup>
 import { computed, onMounted } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import { useTheme } from '@/composables/useTheme';
 import { t } from '@/i18n';
 import { useStylesStore } from '@/stores/styles';
 import { useUserStore } from '@/stores/user';
@@ -10,6 +11,7 @@ import { countCssRules } from '@/utils/scopeCss';
 const stylesStore = useStylesStore();
 const userStore = useUserStore();
 const usersStore = useUsersStore();
+const { theme } = useTheme();
 
 onMounted(() => {
     if (userStore.user.isAdmin) {
@@ -25,6 +27,11 @@ const sections = computed(() => [
                 to: { name: 'settings-password' },
                 label: t('settings.password.title'),
                 description: t('settings.password.nav_description'),
+            },
+            {
+                to: { name: 'settings-appearance' },
+                label: t('settings.appearance.title'),
+                description: t(`settings.appearance.themes.${theme.value}`),
             },
         ],
     },

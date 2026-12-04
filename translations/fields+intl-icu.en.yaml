@@ -1,3 +1,6 @@
+appearance:
+    theme:
+        label: Theme
 login:
     username:
         placeholder: e.g. anna
