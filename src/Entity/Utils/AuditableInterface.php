@@ -6,4 +6,7 @@ namespace App\Entity\Utils;
 
 interface AuditableInterface
 {
+    public ?string $createdBy { get; set; }
+
+    public ?string $updatedBy { get; set; }
 }

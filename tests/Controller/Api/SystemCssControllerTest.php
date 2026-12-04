@@ -26,7 +26,7 @@ final class SystemCssControllerTest extends WebTestCase
         $client->loginUser($user);
         $client->jsonRequest('GET', '/api/system-css');
         self::assertResponseIsSuccessful();
-        self::assertSame(['css' => ''], json_decode($client->getResponse()->getContent(), true));
+        self::assertSame(['css' => ''], json_decode((string) $client->getResponse()->getContent(), true));
 
         $client->jsonRequest('PUT', '/api/system-css', ['css' => 'p {}']);
         self::assertResponseStatusCodeSame(403);
@@ -37,7 +37,7 @@ final class SystemCssControllerTest extends WebTestCase
 
         $client->loginUser($user);
         $client->jsonRequest('GET', '/api/system-css');
-        self::assertSame(['css' => 'h1 { color: red; }'], json_decode($client->getResponse()->getContent(), true));
+        self::assertSame(['css' => 'h1 { color: red; }'], json_decode((string) $client->getResponse()->getContent(), true));
     }
 
     protected function tearDown(): void

@@ -25,7 +25,7 @@ final class NotesControllerTest extends WebTestCase
 
         $client->jsonRequest('POST', '/api/note/create', ['title' => 'Subject', 'content' => 'First']);
         self::assertResponseStatusCodeSame(201);
-        $id = json_decode($client->getResponse()->getContent(), true)['note'];
+        $id = json_decode((string) $client->getResponse()->getContent(), true)['note'];
         self::assertSame(1, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
 
         $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Subject', 'content' => 'First']);
@@ -49,7 +49,7 @@ final class NotesControllerTest extends WebTestCase
         self::assertSame('New title', $note->title);
         self::assertSame('Second', $note->content);
         self::assertSame('h1 { color: red; }', $note->css);
-        self::assertSame(md5(json_encode(['New title', 'Second', 'h1 { color: red; }'])), $note->hash);
+        self::assertSame(md5((string) json_encode(['New title', 'Second', 'h1 { color: red; }'])), $note->hash);
     }
 
     public function testListReturnsOnlyOwnNotes(): void
@@ -64,9 +64,9 @@ final class NotesControllerTest extends WebTestCase
 
         $client->loginUser($this->createUser($em, 'notes-test'));
         $client->jsonRequest('POST', '/api/note/create', ['title' => 'Parent', 'content' => 'x']);
-        $parentId = json_decode($client->getResponse()->getContent(), true)['note'];
+        $parentId = json_decode((string) $client->getResponse()->getContent(), true)['note'];
         $client->jsonRequest('POST', '/api/note/create', ['title' => 'Child', 'content' => 'x', 'parentId' => (string) $parentId]);
-        $childId = json_decode($client->getResponse()->getContent(), true)['note'];
+        $childId = json_decode((string) $client->getResponse()->getContent(), true)['note'];
 
         $client->jsonRequest('GET', '/api/note');
 
@@ -74,7 +74,7 @@ final class NotesControllerTest extends WebTestCase
         self::assertSame([
             ['id' => (string) $parentId, 'title' => 'Parent', 'parentId' => null, 'aiAccess' => 'full'],
             ['id' => (string) $childId, 'title' => 'Child', 'parentId' => (string) $parentId, 'aiAccess' => 'full'],
-        ], json_decode($client->getResponse()->getContent(), true));
+        ], json_decode((string) $client->getResponse()->getContent(), true));
     }
 
     public function testShowReturnsContentAndVersionsNewestFirst(): void
@@ -90,7 +90,7 @@ final class NotesControllerTest extends WebTestCase
         $client->jsonRequest('GET', "/api/note/$id");
 
         self::assertResponseIsSuccessful();
-        $note = json_decode($client->getResponse()->getContent(), true);
+        $note = json_decode((string) $client->getResponse()->getContent(), true);
         self::assertSame((string) $id, $note['id']);
         self::assertSame('Second', $note['content']);
         self::assertSame('p {}', $note['css']);
@@ -137,9 +137,9 @@ final class NotesControllerTest extends WebTestCase
         $client->loginUser($this->createUser($em, 'notes-test'));
 
         $client->jsonRequest('POST', '/api/note/create', ['title' => 'T', 'content' => 'C', 'aiAccess' => 'deny']);
-        $id = json_decode($client->getResponse()->getContent(), true)['note'];
+        $id = json_decode((string) $client->getResponse()->getContent(), true)['note'];
         $client->jsonRequest('GET', '/api/note');
-        self::assertSame('deny', json_decode($client->getResponse()->getContent(), true)[0]['aiAccess']);
+        self::assertSame('deny', json_decode((string) $client->getResponse()->getContent(), true)[0]['aiAccess']);
 
         $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'T', 'content' => 'C', 'aiAccess' => 'full']);
         self::assertResponseIsSuccessful();
@@ -170,7 +170,7 @@ final class NotesControllerTest extends WebTestCase
         self::assertSame(1, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
 
         $client->jsonRequest('GET', "/api/note/$id");
-        $note = json_decode($client->getResponse()->getContent(), true);
+        $note = json_decode((string) $client->getResponse()->getContent(), true);
         self::assertSame('Draft', $note['content']);
         self::assertTrue($note['autosave']);
 
@@ -179,7 +179,7 @@ final class NotesControllerTest extends WebTestCase
         self::assertSame(2, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
 
         $client->jsonRequest('GET', "/api/note/$id");
-        self::assertFalse(json_decode($client->getResponse()->getContent(), true)['autosave']);
+        self::assertFalse(json_decode((string) $client->getResponse()->getContent(), true)['autosave']);
     }
 
     public function testForeignNotesAreNotFound(): void
@@ -235,6 +235,6 @@ final class NotesControllerTest extends WebTestCase
         $client->jsonRequest('POST', '/api/note/create', ['title' => $title, 'content' => $content, 'parentId' => $parentId === null ? null : (string) $parentId]);
         self::assertResponseStatusCodeSame(201);
 
-        return json_decode($client->getResponse()->getContent(), true)['note'];
+        return json_decode((string) $client->getResponse()->getContent(), true)['note'];
     }
 }

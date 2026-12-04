@@ -98,8 +98,8 @@ class UsersController extends AbstractController
     {
         return new UserListItem(
             (string) $user->getId(),
-            $user->getName(),
-            $user->getLogin(),
+            (string) $user->getName(),
+            (string) $user->getLogin(),
             UserRole::fromRoles($user->getRoles()),
             $user->getLastLoginAt(),
         );

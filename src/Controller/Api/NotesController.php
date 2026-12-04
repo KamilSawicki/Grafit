@@ -65,7 +65,7 @@ class NotesController extends AbstractController
                 fn (NoteRevision $revision) => new NoteVersion(
                     (string) $revision->id,
                     $revision->createdAt,
-                    $names[$revision->createdBy] ?? $revision->createdBy,
+                    (string) ($names[$revision->createdBy] ?? $revision->createdBy),
                     $revision->content,
                     $revision->css,
                 ),
@@ -180,7 +180,7 @@ class NotesController extends AbstractController
 
     private function hash(Note $note): string
     {
-        return md5(json_encode([$note->title, $note->content, $note->css]));
+        return md5((string) json_encode([$note->title, $note->content, $note->css]));
     }
 
     private function addRevision(Note $note): void

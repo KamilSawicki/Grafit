@@ -24,7 +24,7 @@ class Note implements AuditableInterface, TimestamptableInterface, UserFkInterfa
     #[ORM\GeneratedValue]
     public int $id;
 
-    #[ORM\ManyToOne]
+    #[ORM\ManyToOne(inversedBy: 'subs')]
     #[ORM\JoinColumn(onDelete: 'CASCADE')]
     public ?Note $parent = null;
 

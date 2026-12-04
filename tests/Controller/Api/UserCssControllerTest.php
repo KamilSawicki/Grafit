@@ -24,7 +24,7 @@ final class UserCssControllerTest extends WebTestCase
 
         $client->jsonRequest('GET', '/api/user-css');
         self::assertResponseIsSuccessful();
-        self::assertSame(['css' => ''], json_decode($client->getResponse()->getContent(), true));
+        self::assertSame(['css' => ''], json_decode((string) $client->getResponse()->getContent(), true));
 
         $client->jsonRequest('PUT', '/api/user-css', ['css' => 'h1 { color: red; }']);
         self::assertResponseIsSuccessful();
@@ -32,7 +32,7 @@ final class UserCssControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
 
         $client->jsonRequest('GET', '/api/user-css');
-        self::assertSame(['css' => 'h2 { color: blue; }'], json_decode($client->getResponse()->getContent(), true));
+        self::assertSame(['css' => 'h2 { color: blue; }'], json_decode((string) $client->getResponse()->getContent(), true));
         self::assertSame(1, $em->getRepository(UserCss::class)->count([]));
     }
 

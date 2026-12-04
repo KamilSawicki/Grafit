@@ -104,6 +104,7 @@ final class UsersControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->em->clear();
         $user = $this->em->find(User::class, $user->getId());
+        self::assertNotNull($user);
         self::assertSame('users-renamed', $user->getLogin());
         self::assertContains('ROLE_ADMIN', $user->getRoles());
         self::assertTrue($hasher->isPasswordValid($user, 'old'));
@@ -112,6 +113,7 @@ final class UsersControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $this->em->clear();
         $user = $this->em->find(User::class, $user->getId());
+        self::assertNotNull($user);
         self::assertNotContains('ROLE_ADMIN', $user->getRoles());
         self::assertTrue($hasher->isPasswordValid($user, 'new'));
     }
@@ -179,7 +181,7 @@ final class UsersControllerTest extends WebTestCase
 
     private function response(): array
     {
-        return json_decode($this->client->getResponse()->getContent(), true);
+        return json_decode((string) $this->client->getResponse()->getContent(), true);
     }
 
     private function purge(): void
