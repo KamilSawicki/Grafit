@@ -1,5 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
+import NoteTitle from '@/components/notes/NoteTitle.vue';
 import { t } from '@/i18n';
 import { useNotesStore } from '@/stores/notes';
 
@@ -42,7 +43,7 @@ function select(note) {
         <ul v-if="results.length" class="note-picker__results">
             <li v-for="note in results" :key="note.id">
                 <button type="button" class="note-picker__result" @click="select(note)">
-                    <span class="note-picker__title">{{ note.title }}</span>
+                    <NoteTitle :title="note.title" class="note-picker__title" />
                     <span class="note-picker__path">{{ notesStore.pathOf(note.id) || t('related.top_level') }}</span>
                 </button>
             </li>

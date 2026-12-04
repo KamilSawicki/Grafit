@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import api from '@/api/client';
+import { displayTitle } from '@/utils/noteTitle';
 
 export const AiAccess = Object.freeze({
     FULL: 'full',
@@ -55,7 +56,7 @@ export const useNotesStore = defineStore('notes', () => {
 
     function pathOf(id) {
         return ancestorsOf(id)
-            .map((ancestor) => ancestor.title)
+            .map((ancestor) => displayTitle(ancestor.title))
             .join(' / ');
     }
 

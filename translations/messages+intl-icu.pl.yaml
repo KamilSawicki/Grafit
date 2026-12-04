@@ -76,6 +76,7 @@ note:
     save: Zapisz
     save_shortcut: Zapisz (Ctrl+S)
     title_label: Tytuł notatki
+    untitled: Bez tytułu
     version_banner:
         close: Zamknij
         meta: '{date} · {author} · tylko do odczytu'

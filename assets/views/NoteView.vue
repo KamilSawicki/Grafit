@@ -7,6 +7,7 @@ import NotePreview from '@/components/notes/NotePreview.vue';
 import NoteToolbar from '@/components/notes/NoteToolbar.vue';
 import VersionBanner from '@/components/notes/VersionBanner.vue';
 import SegmentedControl from '@/components/ui/SegmentedControl.vue';
+import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { t } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
 import { useNotesStore } from '@/stores/notes';
@@ -33,6 +34,8 @@ const summary = computed(() => notesStore.find(props.id));
 const viewedVersion = computed(() => noteStore.viewedVersion);
 const showEditor = computed(() => viewMode.value !== 'preview' && !viewedVersion.value);
 const showPreview = computed(() => viewMode.value !== 'edit' || viewedVersion.value !== null);
+
+useDocumentTitle(() => summary.value?.title);
 
 watch(
     () => props.id,

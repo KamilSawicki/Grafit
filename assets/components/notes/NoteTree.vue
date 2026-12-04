@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import AiDeniedBadge from '@/components/notes/AiDeniedBadge.vue';
+import NoteTitle from '@/components/notes/NoteTitle.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import { t } from '@/i18n';
@@ -137,7 +138,7 @@ watch(
             </button>
             <span v-else class="note-tree__toggle" />
 
-            <span class="note-tree__title">{{ row.note.title }}</span>
+            <NoteTitle :title="row.note.title" class="note-tree__title" />
 
             <AiDeniedBadge v-if="row.note.aiAccess === AiAccess.DENY" />
             <BaseButton

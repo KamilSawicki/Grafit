@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import AiDeniedBadge from '@/components/notes/AiDeniedBadge.vue';
 import NotePicker from '@/components/notes/NotePicker.vue';
+import NoteTitle from '@/components/notes/NoteTitle.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { t } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
@@ -55,7 +56,8 @@ function addRelated(relatedNote) {
         @click="parent && open(parent)"
     >
         <div class="related__text">
-            <span class="related__title">{{ parent?.title ?? $t('related.no_parent') }}</span>
+            <NoteTitle v-if="parent" :title="parent.title" class="related__title" />
+            <span v-else class="related__title">{{ $t('related.no_parent') }}</span>
             <span class="related__path">{{ $t('related.parent') }}</span>
         </div>
         <AiDeniedBadge v-if="parent?.aiAccess === AiAccess.DENY" />
@@ -91,7 +93,7 @@ function addRelated(relatedNote) {
             @click="open(relatedNote)"
         >
             <div class="related__text">
-                <span class="related__title">{{ relatedNote.title }}</span>
+                <NoteTitle :title="relatedNote.title" class="related__title" />
                 <span class="related__path">{{ pathOf(relatedNote) }}</span>
             </div>
             <AiDeniedBadge v-if="relatedNote.aiAccess === AiAccess.DENY" />

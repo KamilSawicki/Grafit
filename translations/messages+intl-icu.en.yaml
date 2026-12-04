@@ -76,6 +76,7 @@ note:
     save: Save
     save_shortcut: Save (Ctrl+S)
     title_label: Note title
+    untitled: Untitled
     version_banner:
         close: Close
         meta: '{date} · {author} · read-only'

@@ -8,6 +8,7 @@ import { t } from '@/i18n';
 import { useLayoutStore } from '@/stores/layout';
 import { useNoteStore } from '@/stores/note';
 import { AiAccess, useNotesStore } from '@/stores/notes';
+import { displayTitle } from '@/utils/noteTitle';
 
 const props = defineProps({
     note: {
@@ -21,7 +22,10 @@ const notesStore = useNotesStore();
 const noteStore = useNoteStore();
 
 const breadcrumb = computed(() =>
-    [t('note.breadcrumb_root'), ...notesStore.ancestorsOf(props.note.id).map((ancestor) => ancestor.title)].join(' / '),
+    [
+        t('note.breadcrumb_root'),
+        ...notesStore.ancestorsOf(props.note.id).map((ancestor) => displayTitle(ancestor.title)),
+    ].join(' / '),
 );
 </script>
 
