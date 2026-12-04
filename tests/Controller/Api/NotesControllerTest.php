@@ -14,7 +14,7 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class NotesControllerTest extends WebTestCase
 {
-    public function testEditCreatesRevisionOnlyWhenTitleOrContentChanges(): void
+    public function testEditCreatesRevisionOnlyWhenContentOrCssChanges(): void
     {
         $client = static::createClient();
         $em = static::getContainer()->get(EntityManagerInterface::class);
@@ -34,22 +34,22 @@ final class NotesControllerTest extends WebTestCase
 
         $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'New title', 'content' => 'First']);
         self::assertResponseIsSuccessful();
-        self::assertSame(2, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
+        self::assertSame(1, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
 
         $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'New title', 'content' => 'Second']);
         self::assertResponseIsSuccessful();
-        self::assertSame(3, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
+        self::assertSame(2, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
 
         $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'New title', 'content' => 'Second', 'css' => 'h1 { color: red; }']);
         self::assertResponseIsSuccessful();
-        self::assertSame(4, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
+        self::assertSame(3, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
 
         $em->clear();
         $note = $em->find(Note::class, $id);
         self::assertSame('New title', $note->title);
         self::assertSame('Second', $note->content);
         self::assertSame('h1 { color: red; }', $note->css);
-        self::assertSame(md5((string) json_encode(['New title', 'Second', 'h1 { color: red; }'])), $note->hash);
+        self::assertSame(md5((string) json_encode(['Second', 'h1 { color: red; }'])), $note->hash);
     }
 
     public function testListReturnsOnlyOwnNotes(): void
