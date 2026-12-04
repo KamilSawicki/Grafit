@@ -60,6 +60,25 @@ export function insertText(state, text) {
     return { from: state.start, to: state.end, insert: text, selectionStart: state.start + text.length };
 }
 
+export function insertTable(state, columns = 2) {
+    const before = state.text.slice(0, state.start);
+    const after = state.text.slice(state.end);
+    const prefix = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
+    const suffix = !after ? '\n' : after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n';
+    const headers = Array.from({ length: columns }, (_, index) =>
+        t('editor.placeholder.column', { number: index + 1 }),
+    );
+    const row = (cells) => `| ${cells.join(' | ')} |`;
+    const table = [row(headers), row(headers.map(() => '---')), row(headers.map(() => ' '))].join('\n');
+    const selectionStart = state.start + prefix.length + '| '.length;
+
+    return {
+        ...insertText(state, prefix + table + suffix),
+        selectionStart,
+        selectionEnd: selectionStart + headers[0].length,
+    };
+}
+
 export function continueList(state) {
     if (state.start !== state.end) {
         return null;
@@ -97,6 +116,7 @@ export const COMMANDS = {
     quote: (state) => toggleLinePrefix(state, 'quote'),
     codeBlock: (state) => wrap(state, '```\n', '\n```', t('editor.placeholder.code')),
     horizontalRule: (state) => insertText(state, '\n---\n'),
+    table: (state) => insertTable(state),
     link: (state) => wrap(state, '[', '](https://)', t('editor.placeholder.text')),
     hidden: (state) => insertHidden(state),
 };

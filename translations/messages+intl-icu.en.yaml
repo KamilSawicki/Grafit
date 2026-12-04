@@ -3,6 +3,7 @@ editor:
         button: Sensitive data
     placeholder:
         code: code
+        column: Column {number}
         hidden_description: description
         hidden_value: sensitive value
         text: text
@@ -20,6 +21,7 @@ editor:
         ordered_list: Numbered list
         quote: Quote
         strikethrough: Strikethrough
+        table: Table
         task_list: Task list
 home:
     empty: Select a note from the tree or create a new one.

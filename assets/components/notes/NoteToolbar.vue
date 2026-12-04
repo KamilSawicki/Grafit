@@ -31,6 +31,7 @@ const groups = [
         { command: 'quote', label: '>', title: t('editor.tools.quote') },
         { command: 'codeBlock', label: '{ }', title: t('editor.tools.code_block') },
         { command: 'horizontalRule', label: '—', title: t('editor.tools.horizontal_rule') },
+        { command: 'table', label: '▦', title: t('editor.tools.table') },
         { command: 'link', label: '[]()', title: t('editor.tools.link') },
     ],
 ];
