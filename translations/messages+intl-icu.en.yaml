@@ -51,8 +51,11 @@ note:
     export:
         anonymous: Anonymous export
         anonymous_description: Without sensitive data, author and metadata.
+        censored: hidden
+        error: Export to PDF failed.
         full: Export PDF
         full_description: The full note with the chosen options.
+        meta: '{author} · {date, date, medium}'
         more: More export options
     footer:
         ai: 'AI: {mode}'

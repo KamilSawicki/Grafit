@@ -1,0 +1,27 @@
+@use 'tokens';
+@use 'base';
+
+@page {
+    margin: 18mm 16mm;
+}
+
+body {
+    background: none;
+}
+
+.print {
+    &__header {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 24px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid var(--note-border);
+        color: var(--note-muted);
+        font-size: 11px;
+    }
+
+    &__title {
+        font-weight: 600;
+    }
+}

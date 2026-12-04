@@ -13,6 +13,7 @@ export const useNoteStore = defineStore('note', () => {
     const savedSnapshot = ref(null);
     const autosaveStatus = ref(null);
     const autosavedAt = ref(null);
+    const isExporting = ref(false);
     let autosaveTimer = null;
     let autosaveRequest = null;
 
@@ -70,7 +71,27 @@ export const useNoteStore = defineStore('note', () => {
         note.value.versions = data.versions;
     }
 
-    async function exportPdf() {}
+    async function exportPdf({ anonymous }) {
+        if (isDirty.value) {
+            await save();
+        }
+
+        isExporting.value = true;
+
+        try {
+            const response = await api.get(`/note/${note.value.id}/export`, {
+                params: { anonymous: anonymous ? 1 : 0 },
+                responseType: 'blob',
+            });
+            const filename = /filename="?([^";]+)"?/.exec(response.headers['content-disposition'] ?? '')?.[1];
+            const url = URL.createObjectURL(response.data);
+            const link = Object.assign(document.createElement('a'), { href: url, download: filename ?? 'note.pdf' });
+            link.click();
+            URL.revokeObjectURL(url);
+        } finally {
+            isExporting.value = false;
+        }
+    }
 
     function forgetNotes(ids) {
         if (!note.value) {
@@ -179,6 +200,7 @@ export const useNoteStore = defineStore('note', () => {
         autosavedAt,
         load,
         save,
+        isExporting,
         exportPdf,
         forgetNotes,
         clear,

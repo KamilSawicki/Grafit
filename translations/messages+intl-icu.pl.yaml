@@ -51,8 +51,11 @@ note:
     export:
         anonymous: Eksport anonimowy
         anonymous_description: Bez danych wrażliwych, autora i metadanych.
+        censored: ukryte
+        error: Eksport do PDF nie powiódł się.
         full: Eksportuj PDF
         full_description: Pełna notatka z wybranymi opcjami.
+        meta: '{author} · {date, date, medium}'
         more: Więcej opcji eksportu
     footer:
         ai: 'AI: {mode}'

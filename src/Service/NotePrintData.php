@@ -1,0 +1,35 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Service;
+
+use App\Entity\Note;
+use App\Entity\UserCss;
+use App\Enum\SystemConfigKey;
+use Doctrine\ORM\EntityManagerInterface;
+
+class NotePrintData
+{
+    public function __construct(
+        private readonly SystemConfigStore $config,
+        private readonly EntityManagerInterface $em,
+    ) {}
+
+    /**
+     * @return array{anonymous: bool, title: string, content: string, css: list<string>, author: ?string, updatedAt: ?\DateTimeImmutable}
+     */
+    public function for(Note $note, bool $anonymous): array
+    {
+        $userCss = $this->em->getRepository(UserCss::class)->findOneBy(['user' => $note->user]);
+
+        return [
+            'anonymous' => $anonymous,
+            'title' => $note->title,
+            'content' => $anonymous ? HiddenData::censor($note->content) : $note->content,
+            'css' => [$this->config->get(SystemConfigKey::SystemCss) ?? '', $userCss->css ?? '', $note->css],
+            'author' => $anonymous ? null : $note->user->getName(),
+            'updatedAt' => $anonymous ? null : $note->updatedAt,
+        ];
+    }
+}

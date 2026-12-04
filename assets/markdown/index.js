@@ -26,15 +26,20 @@ function hiddenRule(state, silent) {
 const markdown = new MarkdownIt({ html: false, linkify: false, typographer: false });
 
 markdown.inline.ruler.before('link', 'hidden', hiddenRule);
-markdown.renderer.rules.hidden = (tokens, index) => {
+markdown.renderer.rules.hidden = (tokens, index, options, env) => {
     const { value, description } = tokens[index].meta;
+
+    if (env.hiddenText) {
+        return markdown.utils.escapeHtml(env.hiddenText({ value, description }));
+    }
+
     const title = markdown.utils.escapeHtml(t('note.hidden.title', { description }));
 
     return `<span class="note-hidden" title="${title}">${markdown.utils.escapeHtml(value)}</span>`;
 };
 
-export function renderMarkdown(content) {
-    return markdown.render(content);
+export function renderMarkdown(content, { hiddenText } = {}) {
+    return markdown.render(content, { hiddenText });
 }
 
 export function countHidden(content) {

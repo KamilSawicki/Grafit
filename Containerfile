@@ -16,7 +16,7 @@ RUN install-php-extensions \
         mbstring \
         pdo_pgsql \
     && rm /usr/local/bin/install-php-extensions \
-    && apk add --no-cache tini
+    && apk add --no-cache tini chromium
 
 COPY --from=caddy /usr/bin/caddy /usr/local/bin/caddy
 

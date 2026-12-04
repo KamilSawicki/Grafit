@@ -1,0 +1,9 @@
+#!/bin/sh
+for arg in "$@"; do
+    case "$arg" in
+        --print-to-pdf=*) pdf="${arg#--print-to-pdf=}" ;;
+        -*) ;;
+        *) url="$arg" ;;
+    esac
+done
+printf '%%PDF-fake %s' "$url" > "$pdf"

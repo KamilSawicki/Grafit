@@ -1,0 +1,29 @@
+{% extends 'base.html.twig' %}
+
+{% block theme %}light{% endblock %}
+
+{% block title %}{{ note.title }}{% endblock %}
+
+{% block stylesheets %}
+    {{ vite_entry_link_tags('print') }}
+{% endblock %}
+
+{% block javascripts %}
+    {{ vite_entry_script_tags('print') }}
+{% endblock %}
+
+{% block body %}
+    <main class="print">
+        {% if not note.anonymous %}
+            <header class="print__header">
+                <span class="print__title">{{ note.title }}</span>
+                <span class="print__meta">{{ 'note.export.meta'|trans({author: note.author, date: note.updatedAt}) }}</span>
+            </header>
+        {% endif %}
+        <article class="note" id="note-content"></article>
+    </main>
+    <script type="application/json" id="note-print">
+        {{- {content: note.content, css: note.css, anonymous: note.anonymous}|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_UNICODE'))|raw -}}
+    </script>
+    {{ include('_translations.html.twig') }}
+{% endblock %}

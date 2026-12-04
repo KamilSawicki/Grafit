@@ -14,13 +14,18 @@ use App\Dto\Api\RelatedNotePayload;
 use App\Entity\Note;
 use App\Entity\NoteRevision;
 use App\Entity\User;
+use App\Service\NotePdfExporter;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\ResponseHeaderBag;
+use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
+use Symfony\Component\String\Slugger\SluggerInterface;
 
 #[Route('/api/note')]
 #[IsGranted('ROLE_USER')]
@@ -144,6 +149,23 @@ class NotesController extends AbstractController
         $this->em->flush();
 
         return $this->json(['note' => $note->id]);
+    }
+
+    #[Route('/{id}/export', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function export(
+        Note $note,
+        NotePdfExporter $exporter,
+        SluggerInterface $slugger,
+        #[MapQueryParameter] bool $anonymous = false,
+    ): BinaryFileResponse {
+        $this->denyUnlessOwner($note);
+
+        $filename = $slugger->slug($note->title)->lower()->toString() ?: 'note';
+
+        $response = $this->file($exporter->export($note, $anonymous), $filename.'.pdf', ResponseHeaderBag::DISPOSITION_ATTACHMENT);
+        $response->headers->set('Content-Type', 'application/pdf');
+
+        return $response->deleteFileAfterSend();
     }
 
     #[Route('/{id}/related', requirements: ['id' => '\d+'], methods: ['POST'])]

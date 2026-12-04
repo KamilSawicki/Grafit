@@ -16,6 +16,7 @@ export default defineConfig({
                 app: './assets/main.js',
                 login: './assets/login.js',
                 setup: './assets/setup.js',
+                print: './assets/print.js',
             },
         },
     },

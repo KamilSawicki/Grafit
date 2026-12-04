@@ -1,15 +1,24 @@
 <script setup>
 import { onUnmounted, ref, useTemplateRef, watch } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
+import { t } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
 
 const noteStore = useNoteStore();
 const isMenuOpen = ref(false);
 const root = useTemplateRef('root');
 
-function exportPdf(anonymous) {
+const error = ref(null);
+
+async function exportPdf(anonymous) {
     isMenuOpen.value = false;
-    noteStore.exportPdf({ anonymous });
+    error.value = null;
+
+    try {
+        await noteStore.exportPdf({ anonymous });
+    } catch {
+        error.value = t('note.export.error');
+    }
 }
 
 function onDocumentPointerDown(event) {
@@ -39,10 +48,13 @@ onUnmounted(() => {
 
 <template>
     <div ref="root" class="export">
-        <BaseButton size="md" class="export__main" @click="exportPdf(false)">{{ $t('note.export.full') }}</BaseButton>
+        <BaseButton size="md" class="export__main" :disabled="noteStore.isExporting" @click="exportPdf(false)">{{
+            $t('note.export.full')
+        }}</BaseButton>
         <BaseButton
             size="md"
             class="export__toggle"
+            :disabled="noteStore.isExporting"
             :active="isMenuOpen"
             :title="$t('note.export.more')"
             :aria-label="$t('note.export.more')"
@@ -52,6 +64,8 @@ onUnmounted(() => {
         >
             ▾
         </BaseButton>
+
+        <p v-if="error" class="export__error" role="alert">{{ error }}</p>
 
         <div v-if="isMenuOpen" class="export__menu" role="menu">
             <button type="button" class="export__item" role="menuitem" @click="exportPdf(false)">
@@ -81,6 +95,20 @@ onUnmounted(() => {
         padding: 0;
         border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
         font-size: 10px;
+    }
+
+    &__error {
+        position: absolute;
+        top: calc(100% + 6px);
+        right: 0;
+        z-index: 10;
+        margin: 0;
+        padding: 6px 10px;
+        border-radius: var(--radius-sm);
+        background: var(--color-danger-bg);
+        color: var(--color-danger);
+        font-size: 12.5px;
+        white-space: nowrap;
     }
 
     &__menu {
