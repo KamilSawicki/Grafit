@@ -51,7 +51,7 @@ final class UserControllerTest extends WebTestCase
         $client = static::createClient();
         $client->jsonRequest('PUT', '/api/me/password', ['currentPassword' => 'a', 'newPassword' => 'b']);
 
-        self::assertResponseRedirects();
+        self::assertResponseStatusCodeSame(401);
     }
 
     /**

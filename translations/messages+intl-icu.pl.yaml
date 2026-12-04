@@ -115,6 +115,13 @@ related:
     remove: Usuń powiązanie
     remove_parent: Przenieś na najwyższy poziom
     top_level: najwyższy poziom
+session:
+    expired:
+        message: Twoja sesja się zakończyła, np. po dłuższej przerwie, wylogowaniu albo zmianie hasła. Zaloguj się ponownie, aby kontynuować.
+        sign_in: Zaloguj się ponownie
+        sign_in_new_tab: Zaloguj się w nowej karcie
+        title: Sesja wygasła
+        unsaved: Notatka ma niezapisane zmiany. Zaloguj się w nowej karcie, żeby ich nie stracić — po zalogowaniu możesz tu kontynuować i zapisać.
 settings:
     appearance:
         description: Wybierz motyw kolorystyczny aplikacji. Wybór zapisuje się w tej przeglądarce.

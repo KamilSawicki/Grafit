@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, useTemplateRef } from 'vue';
 
-defineProps({
+const props = defineProps({
     title: {
         type: String,
         required: true,
@@ -9,6 +9,10 @@ defineProps({
     width: {
         type: Number,
         default: 400,
+    },
+    dismissible: {
+        type: Boolean,
+        default: true,
     },
 });
 
@@ -18,8 +22,14 @@ const dialog = useTemplateRef('dialog');
 
 onMounted(() => dialog.value.showModal());
 
+function onCancel(event) {
+    if (!props.dismissible) {
+        event.preventDefault();
+    }
+}
+
 function onBackdropClick(event) {
-    if (event.target === dialog.value) {
+    if (props.dismissible && event.target === dialog.value) {
         emit('close');
     }
 }
@@ -30,6 +40,7 @@ function onBackdropClick(event) {
         ref="dialog"
         class="dialog"
         :style="{ maxWidth: `${width}px` }"
+        @cancel="onCancel"
         @close="emit('close')"
         @click="onBackdropClick"
     >

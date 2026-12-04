@@ -115,6 +115,13 @@ related:
     remove: Remove link
     remove_parent: Move to top level
     top_level: top level
+session:
+    expired:
+        message: Your session has ended, for example after a long break, signing out or a password change. Sign in again to continue.
+        sign_in: Sign in again
+        sign_in_new_tab: Sign in in a new tab
+        title: Session expired
+        unsaved: The note has unsaved changes. Sign in in a new tab to keep them — once you are signed in, you can continue and save here.
 settings:
     appearance:
         description: Choose the colour theme of the application. The choice is saved in this browser.
