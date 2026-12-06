@@ -38,7 +38,13 @@ watch(
     () => nextTick(syncScroll),
 );
 
-defineExpose({ element });
+function lineTops() {
+    return new Map(
+        [...highlight.value.querySelectorAll('[data-line]')].map((mark) => [Number(mark.dataset.line), mark.offsetTop]),
+    );
+}
+
+defineExpose({ element, lineTops });
 </script>
 
 <template>
@@ -93,7 +99,8 @@ defineExpose({ element });
     }
 
     :deep(.token-quote),
-    :deep(.token-comment) {
+    :deep(.token-comment),
+    :deep(.token-fence) {
         color: var(--color-text-muted);
     }
 
@@ -108,6 +115,11 @@ defineExpose({ element });
 
     :deep(.token-punctuation) {
         color: var(--color-text-faint);
+    }
+
+    :deep([class^='hljs-']) {
+        font-style: normal;
+        font-weight: inherit;
     }
 }
 

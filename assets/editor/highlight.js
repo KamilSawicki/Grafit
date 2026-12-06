@@ -1,5 +1,8 @@
+import { highlightCode } from '@/markdown/code';
+
 const HIDDEN = /#\[hidden\]\([^)]*\)\([^)]*\)/g;
 const HEADING = /^#{1,6}\s/;
+const FENCE = /^ {0,3}(`{3,}|~{3,})\s*([^\s`]*)/;
 const QUOTE = /^\s*>/;
 const LIST = /^(\s*)([-*+]|\d+[.)])(?=\s)/;
 const CSS_TOKEN = /(\/\*[\s\S]*?(?:\*\/|$))|([^{};]+)(?=\{)|([\w-]+)(\s*:)([^;{}]*)|([{};])/g;
@@ -41,8 +44,59 @@ function markdownLine(line) {
     return markdownInline(line);
 }
 
+function lineMark(index) {
+    return `<span data-line="${index}"></span>`;
+}
+
+function isClosingFence(line, open) {
+    const match = FENCE.exec(line);
+
+    return (
+        match !== null &&
+        match[1][0] === open[0] &&
+        match[1].length >= open.length &&
+        !match[2] &&
+        !line.slice(match[0].length).trim()
+    );
+}
+
+function codeBlock(lines, language) {
+    const code = lines.join('\n');
+    const hasHidden = code.match(HIDDEN) !== null;
+    const highlighted = language && !hasHidden ? highlightCode(code, language.toLowerCase()) : '';
+
+    return highlighted || lines.map(markdownInline).join('\n');
+}
+
 export function highlightMarkdown(text) {
-    return text.split('\n').map(markdownLine).join('\n');
+    const lines = text.split('\n');
+    const html = [];
+
+    for (let index = 0; index < lines.length; index++) {
+        const fence = FENCE.exec(lines[index]);
+
+        if (!fence) {
+            html.push(lineMark(index) + markdownLine(lines[index]));
+            continue;
+        }
+
+        let end = index + 1;
+        while (end < lines.length && !isClosingFence(lines[end], fence[1])) {
+            end++;
+        }
+
+        html.push(lineMark(index) + token('fence', lines[index]));
+        if (end > index + 1) {
+            html.push(codeBlock(lines.slice(index + 1, end), fence[2]));
+        }
+        if (end < lines.length) {
+            html.push(lineMark(end) + token('fence', lines[end]));
+        }
+
+        index = end;
+    }
+
+    return html.join('\n');
 }
 
 export function highlightCss(text) {

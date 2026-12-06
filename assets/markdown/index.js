@@ -32,6 +32,17 @@ const markdown = new MarkdownIt({
 });
 
 markdown.inline.ruler.before('link', 'hidden', hiddenRule);
+markdown.core.ruler.push('source_lines', (state) => {
+    if (!state.env.sourceLines) {
+        return;
+    }
+
+    for (const token of state.tokens) {
+        if (token.block && token.map && token.nesting !== -1) {
+            token.attrSet('data-source-line', String(token.map[0]));
+        }
+    }
+});
 markdown.renderer.rules.hidden = (tokens, index, options, env) => {
     const { value, description } = tokens[index].meta;
 
@@ -44,8 +55,8 @@ markdown.renderer.rules.hidden = (tokens, index, options, env) => {
     return `<span class="note-hidden" title="${title}">${markdown.utils.escapeHtml(value)}</span>`;
 };
 
-export function renderMarkdown(content, { hiddenText } = {}) {
-    return markdown.render(content, { hiddenText });
+export function renderMarkdown(content, { hiddenText, sourceLines = false } = {}) {
+    return markdown.render(content, { hiddenText, sourceLines });
 }
 
 export function countHidden(content) {

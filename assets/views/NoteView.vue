@@ -9,6 +9,7 @@ import NoteToolbar from '@/components/notes/NoteToolbar.vue';
 import VersionBanner from '@/components/notes/VersionBanner.vue';
 import SegmentedControl from '@/components/ui/SegmentedControl.vue';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
+import { useScrollSync } from '@/composables/useScrollSync';
 import { t } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
 import { useNotesStore } from '@/stores/notes';
@@ -30,6 +31,7 @@ const viewModes = [
 ];
 const viewMode = ref('split');
 const editor = useTemplateRef('editor');
+const preview = useTemplateRef('preview');
 
 const summary = computed(() => notesStore.find(props.id));
 const viewedVersion = computed(() => noteStore.viewedVersion);
@@ -37,6 +39,7 @@ const showEditor = computed(() => viewMode.value !== 'preview' && !viewedVersion
 const showPreview = computed(() => viewMode.value !== 'edit' || viewedVersion.value !== null);
 
 useDocumentTitle(() => summary.value?.title);
+useScrollSync(editor, preview, () => noteStore.note?.content);
 
 watch(
     () => props.id,
@@ -100,6 +103,7 @@ onUnmounted(() => {
             <NoteEditor v-if="showEditor" ref="editor" />
             <NotePreview
                 v-if="showPreview"
+                ref="preview"
                 :content="viewedVersion?.content ?? noteStore.note.content"
                 :class="{ 'note-view__preview--split': showEditor }"
             />

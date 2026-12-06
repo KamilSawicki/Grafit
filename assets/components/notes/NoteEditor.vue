@@ -152,7 +152,12 @@ function onKeydown(event) {
     }
 }
 
-defineExpose({ run, insertImages });
+defineExpose({
+    run,
+    insertImages,
+    scrollElement: () => editor.value?.element,
+    lineTops: () => editor.value?.lineTops() ?? new Map(),
+});
 </script>
 
 <template>
