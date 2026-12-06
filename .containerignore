@@ -2,7 +2,6 @@
 .idea
 .vscode
 /var/
-/vendor/
 /public/bundles/
 /node_modules/
 /assets/

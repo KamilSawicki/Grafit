@@ -8,6 +8,19 @@ if [ "$#" -gt 0 ]; then
     exec "$@"
 fi
 
+attempt=1
+until php bin/console dbal:run-sql --quiet 'SELECT 1' >/dev/null 2>&1; do
+    if [ "$attempt" -ge 30 ]; then
+        echo "entrypoint: baza danych niedostępna, przerywam" >&2
+        exit 1
+    fi
+    echo "entrypoint: czekam na bazę danych ($attempt/30)" >&2
+    attempt=$((attempt + 1))
+    sleep 2
+done
+
+php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --all-or-nothing
+
 # shellcheck disable=SC2086 # PHP_FPM_ARGS celowo dzielone na słowa
 php-fpm ${PHP_FPM_ARGS:-} &
 fpm_pid=$!

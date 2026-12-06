@@ -1,0 +1,151 @@
+name: Publish image
+
+on:
+  push:
+    branches: [latest]
+  workflow_dispatch:
+
+concurrency:
+  group: publish-image
+  cancel-in-progress: false
+
+jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Install dependencies, lint and build
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: 0
+        run: |
+          corepack enable
+          yarn install --immutable
+          yarn lint
+          yarn format:check
+          yarn build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-build
+          path: public/build
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 1
+
+  tests:
+    runs-on: ubuntu-latest
+    services:
+      database:
+        image: docker.io/library/postgres:19-alpine
+        env:
+          POSTGRES_DB: app
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d app"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build test image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Containerfile
+          target: dev
+          load: true
+          tags: grafit:test
+          cache-from: type=gha,scope=dev
+          cache-to: type=gha,scope=dev,mode=max
+
+      - name: Run tests
+        run: |
+          docker run --rm --network host -v "$PWD:/app" -w /app \
+            -e XDEBUG_MODE=off \
+            -e 'DATABASE_URL=postgresql://app:app@127.0.0.1:5432/app?serverVersion=19&charset=utf8' \
+            grafit:test sh -c '
+              set -e
+              composer install --no-progress --no-interaction
+              bin/console lint:container --env=test
+              bin/console lint:twig templates --env=test
+              bin/console lint:yaml config translations --parse-tags --env=test
+              bin/console doctrine:database:create --if-not-exists --env=test
+              bin/console doctrine:migrations:migrate --no-interaction --env=test
+              php bin/phpunit
+            '
+
+  publish:
+    needs: [frontend, tests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-build
+          path: public/build
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ hashFiles('composer.lock') }}
+          restore-keys: composer-
+
+      - name: Install PHP dependencies
+        run: |
+          mkdir -p ~/.cache/composer
+          docker run --rm --user "$(id -u):$(id -g)" \
+            -v "$PWD:/app" -v "$HOME/.cache/composer:/tmp/composer-cache" -w /app \
+            -e COMPOSER_CACHE_DIR=/tmp/composer-cache \
+            docker.io/library/composer:2.11.2 \
+            install --no-dev --no-scripts --no-autoloader --prefer-dist --no-progress --no-interaction --ignore-platform-reqs
+
+      - name: Image tags
+        id: tags
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/grafit"
+          date="$(TZ=Europe/Warsaw date +%y%m%d)"
+          {
+            echo "date=$date"
+            echo "tags<<EOF"
+            echo "$image:latest"
+            echo "$image:$date"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Containerfile
+          target: prod
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
+          labels: |
+            org.opencontainers.image.title=Grafit
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+            org.opencontainers.image.version=${{ steps.tags.outputs.date }}
+          cache-from: type=gha,scope=prod
+          cache-to: type=gha,scope=prod,mode=max

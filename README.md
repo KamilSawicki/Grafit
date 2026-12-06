@@ -12,21 +12,31 @@ Stack: Symfony 8.1 on PHP 8.6 (PHP-FPM), Caddy, PostgreSQL, Vue 3 (Vite). The ap
 
 ## Run
 
-The image expects frontend assets to be built beforehand (in CI), so build them first:
+Every push to the `latest` branch runs the pipeline in GitHub Actions: it installs the PHP and frontend dependencies, lints and builds the assets, runs the Symfony linters and PHPUnit against PostgreSQL and, if everything passes, builds the image with the built assets and publishes it to GitHub Container Registry, tagged `latest` and with the build date (`YYMMDD`, e.g. `261206`):
 
 ```sh
-yarn install --immutable && yarn build
-podman build -t grafit .
 podman run -d -p 8080:8080 \
   -e APP_SECRET=<secret> \
   -e DATABASE_URL='postgresql://user:password@host:5432/db?serverVersion=19&charset=utf8' \
   -v grafit-data:/app/var/share \
-  grafit
+  ghcr.io/kamilsawicki/grafit:latest
 ```
+
+The image expects the production PHP dependencies (`vendor`) and the built frontend assets (`public/build`) to be in place beforehand, so to build it locally install and build them first and use `grafit` as the image name above:
+
+```sh
+composer install --no-dev --no-scripts --no-autoloader
+yarn install --immutable && yarn build
+podman build -t grafit .
+```
+
+This replaces a development `vendor`; run `composer install` again afterwards to get the dev dependencies back.
+
+On every start the container waits for the database (up to a minute) and runs pending Doctrine migrations before starting the server.
 
 The app is available at <http://localhost:8080>.
 
-Persistent data, including uploaded files, is stored in `var/share`, so mount a volume there. Don't mount the whole `var/`: `var/cache` holds the cache built into the image and must be replaced with each new image. When using a host directory instead of a named volume, add `:U,Z` (e.g. `-v ./data:/app/var/share:U,Z`) so the container user can write to it (`Z` sets the SELinux label).
+All persistent data, including notes and images, is stored in PostgreSQL. `var/share` holds only the application cache that should survive restarts and image updates: generated PDFs of shared notes and rate-limit counters. Losing it is harmless (PDFs are regenerated on the next request), but mount a volume there to keep it. Don't mount the whole `var/`: `var/cache` holds the cache built into the image and must be replaced with each new image. When using a host directory instead of a named volume, add `:U,Z` (e.g. `-v ./data:/app/var/share:U,Z`) so the container user can write to it (`Z` sets the SELinux label).
 
 ## Run dev mode
 

@@ -49,9 +49,15 @@ final class UserControllerTest extends WebTestCase
     public function testRequiresLogin(): void
     {
         $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->purge($em);
+        $em->persist((new User())->setLogin('password-user')->setName('Password User')->setPassword('unused'));
+        $em->flush();
+
         $client->jsonRequest('PUT', '/api/me/password', ['currentPassword' => 'a', 'newPassword' => 'b']);
 
         self::assertResponseStatusCodeSame(401);
+        $this->purge($em);
     }
 
     /**

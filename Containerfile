@@ -59,11 +59,10 @@ COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 ENV COMPOSER_ALLOW_SUPERUSER=1 \
     APP_ENV=prod
 
-COPY composer.json composer.lock symfony.lock ./
-RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-progress --no-interaction
-
 COPY . .
 RUN rm -rf container
+RUN php -r 'exit(json_decode(file_get_contents("vendor/composer/installed.json"))->dev === false ? 0 : 1);' \
+    || { echo 'vendor is missing or contains dev packages, run "composer install --no-dev" first' >&2; exit 1; }
 RUN grep -q '"viteServer": null' public/build/.vite/entrypoints.json \
     || { echo 'public/build is missing or comes from the Vite dev server, run "yarn build" first' >&2; exit 1; }
 RUN composer dump-autoload --no-dev --classmap-authoritative \
