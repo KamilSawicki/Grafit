@@ -1635,6 +1635,35 @@ __metadata:
   languageName: node
   linkType: hard
 
+"grafit@workspace:.":
+  version: 0.0.0-use.local
+  resolution: "grafit@workspace:."
+  dependencies:
+    "@eslint/js": "npm:^10.0"
+    "@fontsource/ibm-plex-mono": "npm:^5.3"
+    "@fontsource/ibm-plex-sans": "npm:^5.3"
+    "@fontsource/ibm-plex-serif": "npm:^5.3"
+    "@vitejs/plugin-vue": "npm:^6.0"
+    "@vue/devtools-api": "npm:^8.2"
+    axios: "npm:^1.21"
+    eslint: "npm:^10.15"
+    eslint-config-prettier: "npm:^10.1"
+    eslint-plugin-vue: "npm:^10.12"
+    globals: "npm:^17.14"
+    highlight.js: "npm:^11.12.0"
+    intl-messageformat: "npm:^11.2"
+    markdown-it: "npm:^15.0"
+    pinia: "npm:^4.1"
+    prettier: "npm:3.10.1"
+    sass-embedded: "npm:^1.108"
+    vite: "npm:^8.0"
+    vite-plugin-symfony: "npm:^8.2"
+    vue: "npm:^3.5"
+    vue-eslint-parser: "npm:^10.4"
+    vue-router: "npm:^5.5"
+  languageName: unknown
+  linkType: soft
+
 "has-flag@npm:^4.0.0":
   version: 4.0.0
   resolution: "has-flag@npm:4.0.0"
@@ -2186,35 +2215,6 @@ __metadata:
   checksum: 10c0/a1498d6e15d61c6d212f501eddbbdf2e72ebfe44a6b6d3823fefb13f365e8319b9756ecfb7a022da978766d65646e3a70fc8c05f60b312ef5981e482b4d73cc4
   languageName: node
   linkType: hard
-
-"noting-app@workspace:.":
-  version: 0.0.0-use.local
-  resolution: "noting-app@workspace:."
-  dependencies:
-    "@eslint/js": "npm:^10.0"
-    "@fontsource/ibm-plex-mono": "npm:^5.3"
-    "@fontsource/ibm-plex-sans": "npm:^5.3"
-    "@fontsource/ibm-plex-serif": "npm:^5.3"
-    "@vitejs/plugin-vue": "npm:^6.0"
-    "@vue/devtools-api": "npm:^8.2"
-    axios: "npm:^1.21"
-    eslint: "npm:^10.15"
-    eslint-config-prettier: "npm:^10.1"
-    eslint-plugin-vue: "npm:^10.12"
-    globals: "npm:^17.14"
-    highlight.js: "npm:^11.12.0"
-    intl-messageformat: "npm:^11.2"
-    markdown-it: "npm:^15.0"
-    pinia: "npm:^4.1"
-    prettier: "npm:3.10.1"
-    sass-embedded: "npm:^1.108"
-    vite: "npm:^8.0"
-    vite-plugin-symfony: "npm:^8.2"
-    vue: "npm:^3.5"
-    vue-eslint-parser: "npm:^10.4"
-    vue-router: "npm:^5.5"
-  languageName: unknown
-  linkType: soft
 
 "nth-check@npm:^2.1.1":
   version: 2.1.1

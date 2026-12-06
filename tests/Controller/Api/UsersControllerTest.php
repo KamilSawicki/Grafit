@@ -95,9 +95,9 @@ final class UsersControllerTest extends WebTestCase
 
         $notes = $this->em->getRepository(Note::class)->findBy(['user' => $created], ['id' => 'ASC']);
         self::assertCount(2, $notes);
-        self::assertSame(['Welcome to NotingApp', 'Markdown syntax'], array_map(static fn (Note $note) => $note->title, $notes));
-        self::assertSame('Welcome to NotingApp', $notes[0]->title);
-        self::assertStringStartsWith("# Welcome to NotingApp, New User!\n", $notes[0]->content);
+        self::assertSame(['Welcome to Grafit', 'Markdown syntax'], array_map(static fn (Note $note) => $note->title, $notes));
+        self::assertSame('Welcome to Grafit', $notes[0]->title);
+        self::assertStringStartsWith("# Welcome to Grafit, New User!\n", $notes[0]->content);
         self::assertSame('users-new', $notes[0]->createdBy);
         self::assertTrue(static::getContainer()->get(UserPasswordHasherInterface::class)->isPasswordValid($created, 'secret'));
     }

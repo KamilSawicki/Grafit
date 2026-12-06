@@ -1,6 +1,6 @@
 import { onUnmounted, watchEffect } from 'vue';
 
-const APP_NAME = 'NotingApp';
+const APP_NAME = 'Grafit';
 
 export function useDocumentTitle(title) {
     watchEffect(() => {

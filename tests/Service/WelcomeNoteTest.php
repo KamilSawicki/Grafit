@@ -49,8 +49,8 @@ final class WelcomeNoteTest extends KernelTestCase
 
         self::assertSame($welcome->id, $root->id);
         self::assertNull($root->parent);
-        self::assertSame('Witaj w NotingApp', $root->title);
-        self::assertStringStartsWith('# Witaj w NotingApp, Ala!', $root->content);
+        self::assertSame('Witaj w aplikacji Grafit', $root->title);
+        self::assertStringStartsWith('# Witaj w aplikacji Grafit, Ala!', $root->content);
 
         self::assertSame($root->id, $syntax->parent?->id);
         self::assertSame('Składnia Markdown', $syntax->title);

@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Containerfile
       target: dev
-    image: noting-app:dev
+    image: grafit:dev
     ports:
       - "8080:8080"
     volumes:

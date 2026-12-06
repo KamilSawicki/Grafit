@@ -183,7 +183,7 @@ setup:
         unverified: Nie udało się zweryfikować, że aplikacja działa pod adresem {domain}. Domena została zapisana. Sprawdź konfigurację DNS i serwera WWW i zapisz ponownie albo zignoruj ostrzeżenie, aby kontynuować.
     done:
         description: Konto administratora zostało utworzone i możesz od razu korzystać z aplikacji.
-        open: Otwórz NotingApp
+        open: Otwórz Grafit
         redirect: 'Przekierowanie do aplikacji za {seconds, plural, one {# sekundę} few {# sekundy} many {# sekund} other {# sekundy}}…'
         title: Konfiguracja zakończona
     error: Nie udało się zapisać konfiguracji. Spróbuj ponownie.
@@ -193,7 +193,7 @@ setup:
     unavailable: Nie udało się wczytać konfiguratora. Spróbuj ponownie za chwilę.
     welcome:
         description: Skonfiguruj aplikację przed pierwszym użyciem. Zacznij od wyboru języka interfejsu.
-        title: Witaj w NotingApp
+        title: Witaj w aplikacji Grafit
 share:
     active: Aktywne linki
     button: Udostępnij
@@ -248,7 +248,7 @@ sidebar:
     settings: Ustawienia
     tree_label: Drzewo notatek
 unavailable:
-    message: NotingApp nie może wczytać Twoich danych. Spróbuj ponownie za chwilę.
+    message: Grafit nie może wczytać Twoich danych. Spróbuj ponownie za chwilę.
     retry: Spróbuj ponownie
     title: Chwilowo niedostępne
 user:
@@ -290,4 +290,4 @@ versions:
     save: Zapisz bieżącą wersję
 welcome_note:
     syntax_title: Składnia Markdown
-    title: Witaj w NotingApp
+    title: Witaj w aplikacji Grafit

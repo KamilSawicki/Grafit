@@ -91,7 +91,7 @@ final class SetupControllerTest extends WebTestCase
         $crawler = $this->client->request('GET', '/setup');
         self::assertSelectorExists('html[lang="pl"]');
         $translations = json_decode($crawler->filter('script#translations')->text(), true, flags: \JSON_THROW_ON_ERROR);
-        self::assertSame('Witaj w NotingApp', $translations['messages']['setup.welcome.title']);
+        self::assertSame('Witaj w aplikacji Grafit', $translations['messages']['setup.welcome.title']);
 
         $this->client->jsonRequest('GET', '/api/setup');
         self::assertSame('pl', $this->response()['language']);
@@ -204,8 +204,8 @@ final class SetupControllerTest extends WebTestCase
         self::assertSame('Składnia Markdown', $notes[1]->title);
         self::assertSame($notes[0], $notes[1]->parent);
         self::assertSame('setup-admin', $notes[0]->user->getLogin());
-        self::assertSame('Witaj w NotingApp', $notes[0]->title);
-        self::assertStringStartsWith("# Witaj w NotingApp, Anna & Co!\n", $notes[0]->content);
+        self::assertSame('Witaj w aplikacji Grafit', $notes[0]->title);
+        self::assertStringStartsWith("# Witaj w aplikacji Grafit, Anna & Co!\n", $notes[0]->content);
         self::assertSame($notes[0]->contentHash(), $notes[0]->hash);
         self::assertSame('setup-admin', $notes[0]->createdBy);
 

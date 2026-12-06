@@ -183,7 +183,7 @@ setup:
         unverified: Could not verify that the application is available at {domain}. The domain has been saved. Check the DNS and web server configuration and save again, or ignore the warning to continue.
     done:
         description: The administrator account has been created and you can start using the application right away.
-        open: Open NotingApp
+        open: Open Grafit
         redirect: 'Redirecting to the application in {seconds, plural, one {# second} other {# seconds}}…'
         title: Setup complete
     error: The configuration could not be saved. Try again.
@@ -193,7 +193,7 @@ setup:
     unavailable: The setup could not be loaded. Try again in a moment.
     welcome:
         description: Configure the application before its first use. Start by choosing the language of the interface.
-        title: Welcome to NotingApp
+        title: Welcome to Grafit
 share:
     active: Active links
     button: Share
@@ -248,7 +248,7 @@ sidebar:
     settings: Settings
     tree_label: Note tree
 unavailable:
-    message: NotingApp could not load your data. Try again in a moment.
+    message: Grafit could not load your data. Try again in a moment.
     retry: Try again
     title: Temporarily unavailable
 user:
@@ -290,4 +290,4 @@ versions:
     save: Save current version
 welcome_note:
     syntax_title: Markdown syntax
-    title: Welcome to NotingApp
+    title: Welcome to Grafit

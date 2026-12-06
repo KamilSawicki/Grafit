@@ -41,8 +41,8 @@ export default defineConfig([
                     allowlist: [
                         ...'( ) , . & + - = * / # % ! ? : [ ] { } < > · • ‐ – — − | × ← → ✎ ▾'.split(' '),
                         'AI',
-                        'N',
-                        'NotingApp',
+                        'G',
+                        'Grafit',
                     ],
                 },
             ],

@@ -1,7 +1,7 @@
 <template>
     <div class="brand">
-        <span class="brand__mark">N</span>
-        <span class="brand__name">NotingApp</span>
+        <span class="brand__mark">G</span>
+        <span class="brand__name">Grafit</span>
     </div>
 </template>
 

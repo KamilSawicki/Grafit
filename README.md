@@ -1,4 +1,4 @@
-# NotingApp
+# Grafit
 
 ## About
 
@@ -6,18 +6,22 @@ A note-taking app. Notes are written in Markdown, organized in a tree and can be
 
 Stack: Symfony 8.1 on PHP 8.6 (PHP-FPM), Caddy, PostgreSQL, Vue 3 (Vite). The app ships as a single container image; the database runs outside of it.
 
+### The name
+
+*Grafit* is Polish for graphite, the core of a pencil, the plainest tool for taking notes. Graphite is also built from stacked layers, much like notes nested in a tree, and the word echoes *graf* (Polish for graph), which is what linked notes form.
+
 ## Run
 
 The image expects frontend assets to be built beforehand (in CI), so build them first:
 
 ```sh
 yarn install --immutable && yarn build
-podman build -t noting-app .
+podman build -t grafit .
 podman run -d -p 8080:8080 \
   -e APP_SECRET=<secret> \
   -e DATABASE_URL='postgresql://user:password@host:5432/db?serverVersion=19&charset=utf8' \
-  -v noting-data:/app/var/share \
-  noting-app
+  -v grafit-data:/app/var/share \
+  grafit
 ```
 
 The app is available at <http://localhost:8080>.
