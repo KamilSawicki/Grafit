@@ -1,6 +1,20 @@
 editor:
     hidden:
         button: Sensitive data
+    image:
+        dialog:
+            cancel: Cancel
+            drop: Drop images here or click to choose
+            hint: PNG, JPEG, GIF, WebP or AVIF, up to 15 MB each
+            insert: '{count, plural, =0 {Insert} one {Insert image} other {Insert # images}}'
+            remove: Remove
+            title: Insert images
+        errors:
+            close: Close
+            failed: Could not upload {name}.
+            too_large: '{name} is larger than 15 MB.'
+            type: '{name} is not a supported image (PNG, JPEG, GIF, WebP, AVIF).'
+        uploading: Uploading {name}…
     placeholder:
         code: code
         column: Column {number}
@@ -14,6 +28,7 @@ editor:
         heading: Heading {level}
         hidden: Insert sensitive data (Ctrl+Shift+H)
         horizontal_rule: Horizontal rule
+        image: Insert image
         inline_code: Inline code
         italic: Italic (Ctrl+I)
         label: Formatting

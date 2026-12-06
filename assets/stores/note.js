@@ -71,6 +71,14 @@ export const useNoteStore = defineStore('note', () => {
         note.value.versions = data.versions;
     }
 
+    async function uploadAttachment(file) {
+        const form = new FormData();
+        form.append('file', file);
+        const { data } = await api.post(`/note/${note.value.id}/attachments`, form);
+
+        return data;
+    }
+
     async function exportPdf({ anonymous }) {
         if (isDirty.value) {
             await save();
@@ -201,6 +209,7 @@ export const useNoteStore = defineStore('note', () => {
         load,
         save,
         isExporting,
+        uploadAttachment,
         exportPdf,
         forgetNotes,
         clear,

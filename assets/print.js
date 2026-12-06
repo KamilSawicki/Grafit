@@ -4,13 +4,22 @@ import { scopeCss } from './utils/scopeCss';
 import './styles/fonts.js';
 import './styles/print.scss';
 
-const { content, css, anonymous } = JSON.parse(document.getElementById('note-print').textContent);
+const { content, css, anonymous, attachments } = JSON.parse(document.getElementById('note-print').textContent);
 
 const hiddenText = anonymous
     ? ({ description }) => `<${description || t('note.export.censored')}>`
     : ({ value }) => value;
 
-document.getElementById('note-content').innerHTML = renderMarkdown(content, { hiddenText });
+const article = document.getElementById('note-content');
+article.innerHTML = renderMarkdown(content, { hiddenText });
+
+for (const image of article.querySelectorAll('img')) {
+    const signed = attachments[image.getAttribute('src')];
+
+    if (signed) {
+        image.src = signed;
+    }
+}
 
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(css.map((rules) => scopeCss(rules, '.print')).join('\n'));

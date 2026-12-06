@@ -54,6 +54,11 @@ onUnmounted(() => {
         padding: 32px 40px;
     }
 
+    :deep(img) {
+        max-width: 100%;
+        height: auto;
+    }
+
     :deep(.note-hidden) {
         padding: 0 3px;
         border-radius: 3px;

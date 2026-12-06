@@ -1,7 +1,9 @@
 <script setup>
-import { computed, nextTick, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import CodeEditor from '@/components/ui/CodeEditor.vue';
 import { COMMANDS, continueList } from '@/editor/commands';
+import { imageError, imageMarkdown, uploadErrorMessage } from '@/editor/images';
+import { t } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
 
 const SHORTCUTS = { b: 'bold', i: 'italic' };
@@ -9,6 +11,9 @@ const SHORTCUTS = { b: 'bold', i: 'italic' };
 const noteStore = useNoteStore();
 const editor = useTemplateRef('editor');
 const textarea = computed(() => editor.value?.element);
+const isDragging = ref(false);
+const error = ref(null);
+let uploadCounter = 0;
 
 async function apply(change) {
     const element = textarea.value;
@@ -35,6 +40,98 @@ function run(command) {
     apply(COMMANDS[command](currentState()));
 }
 
+function shift(position, from, removed, inserted) {
+    if (position <= from) {
+        return position;
+    }
+
+    return position >= from + removed ? position - removed + inserted : from + inserted;
+}
+
+async function replacePlaceholder(placeholder, replacement) {
+    const content = noteStore.note?.content ?? '';
+    const from = content.indexOf(placeholder);
+
+    if (from === -1) {
+        return;
+    }
+
+    const element = textarea.value;
+    const selection = element && [element.selectionStart, element.selectionEnd];
+
+    noteStore.updateContent(content.slice(0, from) + replacement + content.slice(from + placeholder.length));
+
+    if (selection && document.activeElement === element) {
+        await nextTick();
+        const [start, end] = selection.map((position) => shift(position, from, placeholder.length, replacement.length));
+        element.setSelectionRange(start, end);
+    }
+}
+
+async function insertImages(files) {
+    const images = [...files];
+    const errors = images.map(imageError);
+    const valid = images.filter((_, index) => errors[index] === null);
+
+    error.value = errors.find((message) => message !== null) ?? null;
+
+    if (valid.length === 0) {
+        return;
+    }
+
+    const placeholders = valid.map(
+        (file) => `[${t('editor.image.uploading', { name: file.name })} #${++uploadCounter}]`,
+    );
+    const insert = placeholders.join('\n\n');
+    const { start, end } = currentState();
+    await apply({ from: start, to: end, insert, selectionStart: start + insert.length });
+
+    await Promise.all(
+        valid.map(async (file, index) => {
+            let replacement = '';
+
+            try {
+                const attachment = await noteStore.uploadAttachment(file);
+                replacement = imageMarkdown(file.name, attachment.url);
+            } catch (uploadError) {
+                error.value = uploadErrorMessage(uploadError, file);
+            }
+
+            await replacePlaceholder(placeholders[index], replacement);
+        }),
+    );
+}
+
+function hasFiles(event) {
+    return [...(event.dataTransfer?.types ?? [])].includes('Files');
+}
+
+function onDragOver(event) {
+    if (hasFiles(event)) {
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'copy';
+        isDragging.value = true;
+    }
+}
+
+function onDrop(event) {
+    isDragging.value = false;
+
+    if (hasFiles(event)) {
+        event.preventDefault();
+        insertImages(event.dataTransfer.files);
+    }
+}
+
+function onPaste(event) {
+    const files = [...(event.clipboardData?.files ?? [])].filter((file) => file.type.startsWith('image/'));
+
+    if (files.length > 0) {
+        event.preventDefault();
+        insertImages(files);
+    }
+}
+
 function onKeydown(event) {
     const modifier = event.ctrlKey || event.metaKey;
     const shortcut = SHORTCUTS[event.key.toLowerCase()];
@@ -55,31 +152,85 @@ function onKeydown(event) {
     }
 }
 
-defineExpose({ run });
+defineExpose({ run, insertImages });
 </script>
 
 <template>
-    <CodeEditor
-        ref="editor"
-        class="note-editor"
-        language="markdown"
-        :value="noteStore.note.content"
-        :aria-label="$t('note.editor_label')"
-        @input="noteStore.updateContent($event.target.value)"
-        @keydown="onKeydown"
-    />
+    <div class="note-editor" :class="{ 'note-editor--dragging': isDragging }">
+        <p v-if="error" class="note-editor__error" role="alert">
+            <span>{{ error }}</span>
+            <button
+                type="button"
+                class="note-editor__error-close"
+                :title="$t('editor.image.errors.close')"
+                :aria-label="$t('editor.image.errors.close')"
+                @click="error = null"
+            >
+                ×
+            </button>
+        </p>
+        <CodeEditor
+            ref="editor"
+            class="note-editor__input"
+            language="markdown"
+            :value="noteStore.note.content"
+            :aria-label="$t('note.editor_label')"
+            @input="noteStore.updateContent($event.target.value)"
+            @keydown="onKeydown"
+            @paste="onPaste"
+            @dragover="onDragOver"
+            @dragleave="isDragging = false"
+            @drop="onDrop"
+        />
+    </div>
 </template>
+
 <style lang="scss" scoped>
 .note-editor {
+    display: flex;
     flex: 1;
+    flex-direction: column;
     min-width: 0;
     min-height: 0;
     background: var(--color-editor-bg);
-    color: var(--color-text);
-    font-family: var(--font-mono);
-    font-size: 13.5px;
-    line-height: 1.7;
-    tab-size: 4;
-    --code-editor-padding: 24px 28px;
+
+    &--dragging {
+        outline: 2px dashed var(--color-accent);
+        outline-offset: -6px;
+        background: var(--color-accent-drop);
+    }
+
+    &__input {
+        flex: 1;
+        min-height: 0;
+        color: var(--color-text);
+        font-family: var(--font-mono);
+        font-size: 13.5px;
+        line-height: 1.7;
+        tab-size: 4;
+        --code-editor-padding: 24px 28px;
+    }
+
+    &__error {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin: 0;
+        padding: 8px 12px 8px 28px;
+        background: var(--color-danger-bg);
+        color: var(--color-danger);
+        font-size: 12.5px;
+    }
+
+    &__error-close {
+        padding: 0 4px;
+        border: none;
+        background: transparent;
+        color: inherit;
+        font-size: 15px;
+        line-height: 1;
+        cursor: pointer;
+    }
 }
 </style>

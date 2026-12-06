@@ -1,4 +1,5 @@
 <script setup>
+import ImageIcon from '@/components/ui/icons/ImageIcon.vue';
 import { t } from '@/i18n';
 
 defineProps({
@@ -33,6 +34,7 @@ const groups = [
         { command: 'horizontalRule', label: '—', title: t('editor.tools.horizontal_rule') },
         { command: 'table', label: '▦', title: t('editor.tools.table') },
         { command: 'link', label: '[]()', title: t('editor.tools.link') },
+        { command: 'image', icon: ImageIcon, title: t('editor.tools.image') },
     ],
 ];
 </script>
@@ -53,7 +55,8 @@ const groups = [
                 @mousedown.prevent
                 @click="$emit('command', tool.command)"
             >
-                {{ tool.label }}
+                <component :is="tool.icon" v-if="tool.icon" />
+                <template v-else>{{ tool.label }}</template>
             </button>
         </template>
         <span class="toolbar__separator" />

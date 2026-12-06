@@ -1,6 +1,20 @@
 editor:
     hidden:
         button: Dane wrażliwe
+    image:
+        dialog:
+            cancel: Anuluj
+            drop: Upuść obrazy tutaj albo kliknij, aby wybrać
+            hint: PNG, JPEG, GIF, WebP lub AVIF, do 15 MB każdy
+            insert: '{count, plural, =0 {Wstaw} one {Wstaw obraz} few {Wstaw # obrazy} many {Wstaw # obrazów} other {Wstaw # obrazu}}'
+            remove: Usuń
+            title: Wstaw obrazy
+        errors:
+            close: Zamknij
+            failed: Nie udało się wysłać pliku {name}.
+            too_large: 'Plik {name} jest większy niż 15 MB.'
+            type: 'Plik {name} nie jest obsługiwanym obrazem (PNG, JPEG, GIF, WebP, AVIF).'
+        uploading: Wysyłanie {name}…
     placeholder:
         code: kod
         column: Kolumna {number}
@@ -14,6 +28,7 @@ editor:
         heading: Nagłówek {level}
         hidden: Wstaw dane wrażliwe (Ctrl+Shift+H)
         horizontal_rule: Linia pozioma
+        image: Wstaw obraz
         inline_code: Kod w tekście
         italic: Kursywa (Ctrl+I)
         label: Formatowanie

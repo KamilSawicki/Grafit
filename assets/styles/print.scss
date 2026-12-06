@@ -24,4 +24,10 @@ body {
     &__title {
         font-weight: 600;
     }
+
+    img {
+        max-width: 100%;
+        height: auto;
+        break-inside: avoid;
+    }
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Entity\Attachment;
 use App\Entity\Note;
 use App\Entity\UserCss;
 use App\Enum\SystemConfigKey;
@@ -17,7 +18,7 @@ class NotePrintData
     ) {}
 
     /**
-     * @return array{anonymous: bool, title: string, content: string, css: list<string>, author: ?string, updatedAt: ?\DateTimeImmutable}
+     * @return array{anonymous: bool, attachmentIds: list<int>, title: string, content: string, css: list<string>, author: ?string, updatedAt: ?\DateTimeImmutable}
      */
     public function for(Note $note, bool $anonymous): array
     {
@@ -25,11 +26,28 @@ class NotePrintData
 
         return [
             'anonymous' => $anonymous,
+            'attachmentIds' => $this->attachmentIds($note),
             'title' => $note->title,
             'content' => $anonymous ? HiddenData::censor($note->content) : $note->content,
             'css' => [$this->config->get(SystemConfigKey::SystemCss) ?? '', $userCss->css ?? '', $note->css],
             'author' => $anonymous ? null : $note->user->getName(),
             'updatedAt' => $anonymous ? null : $note->updatedAt,
         ];
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function attachmentIds(Note $note): array
+    {
+        $ids = AttachmentStore::referencedIds($note->content);
+
+        if ($ids === []) {
+            return [];
+        }
+
+        $attachments = $this->em->getRepository(Attachment::class)->findBy(['id' => $ids, 'user' => $note->user]);
+
+        return array_map(static fn (Attachment $attachment) => $attachment->id, $attachments);
     }
 }

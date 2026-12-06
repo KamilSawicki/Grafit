@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, onUnmounted, ref, useTemplateRef, watch } from 'vue';
+import ImageUploadDialog from '@/components/notes/ImageUploadDialog.vue';
 import NoteEditor from '@/components/notes/NoteEditor.vue';
 import NoteFooter from '@/components/notes/NoteFooter.vue';
 import NoteHeader from '@/components/notes/NoteHeader.vue';
@@ -49,6 +50,21 @@ watch(
     { immediate: true },
 );
 
+const isImageDialogOpen = ref(false);
+
+function onCommand(command) {
+    if (command === 'image') {
+        isImageDialogOpen.value = true;
+    } else {
+        editor.value?.run(command);
+    }
+}
+
+function insertImages(files) {
+    isImageDialogOpen.value = false;
+    editor.value?.insertImages(files);
+}
+
 function onKeydown(event) {
     if ((event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey && event.key.toLowerCase() === 's') {
         event.preventDefault();
@@ -72,7 +88,7 @@ onUnmounted(() => {
     <div v-if="summary && noteStore.note" class="note-view">
         <NoteHeader :note="summary" />
 
-        <NoteToolbar :disabled="!showEditor" @command="editor?.run($event)">
+        <NoteToolbar :disabled="!showEditor" @command="onCommand">
             <template #end>
                 <SegmentedControl v-model="viewMode" :options="viewModes" />
             </template>
@@ -90,6 +106,8 @@ onUnmounted(() => {
         </div>
 
         <NoteFooter :note="summary" />
+
+        <ImageUploadDialog v-if="isImageDialogOpen" @insert="insertImages" @close="isImageDialogOpen = false" />
     </div>
 
     <p v-else-if="!summary" class="note-view__missing">{{ $t('note.not_found') }}</p>
