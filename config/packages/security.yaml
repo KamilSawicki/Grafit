@@ -43,6 +43,7 @@ security:
         - { path: ^/login$, roles: PUBLIC_ACCESS }
         - { path: ^/(api/)?setup(/|$), roles: PUBLIC_ACCESS }
         - { path: ^/print/, roles: PUBLIC_ACCESS }
+        - { path: ^/s/, roles: PUBLIC_ACCESS }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:

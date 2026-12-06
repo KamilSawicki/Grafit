@@ -1,6 +1,7 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import NoteExportButton from '@/components/notes/NoteExportButton.vue';
+import ShareDialog from '@/components/notes/ShareDialog.vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import PanelLeftIcon from '@/components/ui/icons/PanelLeftIcon.vue';
 import PanelRightIcon from '@/components/ui/icons/PanelRightIcon.vue';
@@ -20,6 +21,8 @@ const props = defineProps({
 const layout = useLayoutStore();
 const notesStore = useNotesStore();
 const noteStore = useNoteStore();
+
+const isShareDialogOpen = ref(false);
 
 const breadcrumb = computed(() =>
     [
@@ -70,6 +73,7 @@ const breadcrumb = computed(() =>
             >
                 {{ $t('note.save') }}
             </BaseButton>
+            <BaseButton size="md" @click="isShareDialogOpen = true">{{ $t('share.button') }}</BaseButton>
             <NoteExportButton />
             <BaseButton
                 v-if="!layout.isSidePanelOpen"
@@ -82,6 +86,7 @@ const breadcrumb = computed(() =>
                 <PanelRightIcon />
             </BaseButton>
         </div>
+        <ShareDialog v-if="isShareDialogOpen" @close="isShareDialogOpen = false" />
     </header>
 </template>
 

@@ -53,7 +53,7 @@ final class PrintControllerTest extends WebTestCase
         self::assertSelectorTextContains('title', 'Plan for Friday');
         self::assertSelectorTextContains('.print__header', 'Name of print-owner');
         self::assertSame(self::CONTENT, $this->printData()['content']);
-        self::assertFalse($this->printData()['anonymous']);
+        self::assertFalse($this->printData()['censored']);
         self::assertSame('h1 { color: red; }', $this->printData()['css'][2]);
         self::assertStringContainsString("default-src 'none'", (string) $this->client->getResponse()->headers->get('Content-Security-Policy'));
     }
@@ -67,7 +67,7 @@ final class PrintControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorNotExists('.print__header');
         self::assertSame("# Plan\n\nPIN: #[hidden]()(bank card) and #[hidden]()(password).", $this->printData()['content']);
-        self::assertTrue($this->printData()['anonymous']);
+        self::assertTrue($this->printData()['censored']);
         self::assertStringNotContainsString('1234', (string) $this->client->getResponse()->getContent());
         self::assertStringNotContainsString('print-owner', (string) $this->client->getResponse()->getContent());
     }
@@ -96,7 +96,7 @@ final class PrintControllerTest extends WebTestCase
     }
 
     /**
-     * @return array{anonymous: bool, content: string, css: list<string>}
+     * @return array{censored: bool, content: string, css: list<string>}
      */
     private function printData(): array
     {

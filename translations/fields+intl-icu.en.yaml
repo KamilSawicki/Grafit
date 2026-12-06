@@ -18,6 +18,13 @@ setup:
         placeholder: notes.example.com
     language:
         label: Language
+share:
+    expiry:
+        label: Valid for
+    mode:
+        label: Mode
+    pin:
+        label: Pin the current version (later changes are not shown)
 sidebar:
     search:
         placeholder: Search the tree…

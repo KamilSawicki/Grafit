@@ -194,6 +194,44 @@ setup:
     welcome:
         description: Configure the application before its first use. Start by choosing the language of the interface.
         title: Welcome to NotingApp
+share:
+    active: Active links
+    button: Share
+    close: Close
+    copied: Copied
+    create: Create link
+    description: Anyone with the link can view the note without signing in. Sensitive data never reaches them; it is replaced with its description.
+    empty: The note has no active links.
+    errors:
+        copy: Could not copy the link.
+        create: Could not create the link.
+        load: Could not load the links.
+        revoke: Could not revoke the link.
+    expires: Expires {date}
+    expiry:
+        days: '{count, plural, one {# day} other {# days}}'
+        never: No expiry
+    links:
+        md: Copy Markdown
+        page: Copy link
+        pdf: Copy PDF
+    loading: Loading…
+    modes:
+        anonymous: Anonymous
+        anonymous_hint: Without the author and dates.
+        full: Full
+        full_hint: With the author and the date of the last change.
+    no_expiry: No expiry
+    open: Open
+    page:
+        actions: Shared note
+        markdown: Markdown
+        pdf: Download PDF
+        print: Print
+    pinned: Pinned version
+    revoke: Revoke
+    title: Share note
+    unsaved: The note has unsaved changes. Links show the saved version, so save the note first.
 side_panel:
     close: Close panel
     empty:

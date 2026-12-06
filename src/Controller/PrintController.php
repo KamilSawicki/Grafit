@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace App\Controller;
 
 use App\Entity\Note;
+use App\Entity\NoteRevision;
+use App\Service\NotePage;
 use App\Service\NotePrintData;
-use App\Translation\FrontendTranslations;
+use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpFoundation\UriSigner;
@@ -24,13 +25,21 @@ final class PrintController extends AbstractController
         Note $note,
         Request $request,
         NotePrintData $printData,
-        FrontendTranslations $translations,
+        NotePage $page,
         UriSigner $uriSigner,
-        #[Autowire(env: 'PDF_RENDER_ASSET_ORIGINS')]
-        string $assetOrigins,
+        EntityManagerInterface $em,
         #[MapQueryParameter] bool $anonymous = false,
+        #[MapQueryParameter] ?bool $censored = null,
+        #[MapQueryParameter] ?int $revision = null,
     ): Response {
-        $data = $printData->for($note, $anonymous);
+        $pinned = null;
+
+        if ($revision !== null) {
+            $pinned = $em->getRepository(NoteRevision::class)->findOneBy(['id' => $revision, 'note' => $note])
+                ?? throw $this->createNotFoundException();
+        }
+
+        $data = $printData->for($note, $anonymous, $censored, $pinned);
         $attachments = [];
 
         foreach ($data['attachmentIds'] as $id) {
@@ -38,20 +47,6 @@ final class PrintController extends AbstractController
             $attachments[$this->generateUrl('attachment', ['id' => $id])] = $uriSigner->sign($url, new \DateInterval('PT1M'));
         }
 
-        $response = $this->render('print.html.twig', [
-            'note' => $data,
-            'attachments' => $attachments,
-            'translations' => $translations->forLocale($request->getLocale()),
-        ]);
-        $sources = trim("'self' ".$assetOrigins);
-        $response->headers->set('Content-Security-Policy', implode('; ', [
-            "default-src 'none'",
-            "script-src $sources 'unsafe-inline'",
-            "style-src $sources 'unsafe-inline'",
-            "font-src $sources data:",
-            "img-src 'self' data:",
-        ]));
-
-        return $response;
+        return $page->render($request, $data, $attachments);
     }
 }

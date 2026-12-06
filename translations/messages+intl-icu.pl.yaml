@@ -194,6 +194,44 @@ setup:
     welcome:
         description: Skonfiguruj aplikację przed pierwszym użyciem. Zacznij od wyboru języka interfejsu.
         title: Witaj w NotingApp
+share:
+    active: Aktywne linki
+    button: Udostępnij
+    close: Zamknij
+    copied: Skopiowano
+    create: Utwórz link
+    description: Każdy, kto ma link, może zobaczyć notatkę bez logowania. Dane wrażliwe nigdy do niego nie trafiają; zamiast nich widać ich opis.
+    empty: Notatka nie ma aktywnych linków.
+    errors:
+        copy: Nie udało się skopiować linku.
+        create: Nie udało się utworzyć linku.
+        load: Nie udało się wczytać linków.
+        revoke: Nie udało się odwołać linku.
+    expires: Wygasa {date}
+    expiry:
+        days: '{count, plural, one {# dzień} few {# dni} many {# dni} other {# dnia}}'
+        never: Bez limitu
+    links:
+        md: Kopiuj Markdown
+        page: Kopiuj link
+        pdf: Kopiuj PDF
+    loading: Wczytywanie…
+    modes:
+        anonymous: Anonimowy
+        anonymous_hint: Bez autora i dat.
+        full: Pełny
+        full_hint: Z autorem i datą ostatniej zmiany.
+    no_expiry: Bez limitu
+    open: Otwórz
+    page:
+        actions: Udostępniona notatka
+        markdown: Markdown
+        pdf: Pobierz PDF
+        print: Drukuj
+    pinned: Przypięta wersja
+    revoke: Odwołaj
+    title: Udostępnij notatkę
+    unsaved: Notatka ma niezapisane zmiany. Linki pokazują zapisaną wersję, więc najpierw zapisz notatkę.
 side_panel:
     close: Zamknij panel
     empty:

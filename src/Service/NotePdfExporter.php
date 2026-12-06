@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Service;
 
 use App\Entity\Note;
+use App\Entity\NoteRevision;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpFoundation\UriSigner;
@@ -27,9 +28,14 @@ class NotePdfExporter
     /**
      * @return string path to a temporary PDF file, to be deleted by the caller
      */
-    public function export(Note $note, bool $anonymous): string
+    public function export(Note $note, bool $anonymous, ?bool $censored = null, ?NoteRevision $revision = null): string
     {
-        $path = $this->urlGenerator->generate('print_note', ['id' => $note->id, 'anonymous' => (int) $anonymous]);
+        $path = $this->urlGenerator->generate('print_note', array_filter([
+            'id' => $note->id,
+            'anonymous' => (int) $anonymous,
+            'censored' => $censored === null ? null : (int) $censored,
+            'revision' => $revision?->id,
+        ], static fn ($value) => $value !== null));
         $url = $this->uriSigner->sign(rtrim($this->baseUrl, '/').$path, new \DateInterval('PT1M'));
 
         $filesystem = new Filesystem();

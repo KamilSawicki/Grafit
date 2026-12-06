@@ -1,0 +1,6 @@
+framework:
+    rate_limiter:
+        share_pdf:
+            policy: sliding_window
+            limit: 10
+            interval: '1 minute'

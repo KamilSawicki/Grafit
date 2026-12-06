@@ -31,3 +31,43 @@ body {
         break-inside: avoid;
     }
 }
+
+@media screen {
+    body:has(.print--share) {
+        background: var(--color-bg);
+    }
+
+    .print--share {
+        max-width: 760px;
+        margin: 0 auto;
+        padding: 24px 32px 64px;
+    }
+}
+
+.print__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-bottom: 24px;
+
+    @media print {
+        display: none;
+    }
+}
+
+.print__action {
+    padding: 6px 12px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text-control);
+    font: inherit;
+    font-size: 13px;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+        border-color: var(--color-border-hover);
+        color: var(--color-text);
+    }
+}

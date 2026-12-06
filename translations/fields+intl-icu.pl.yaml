@@ -18,6 +18,13 @@ setup:
         placeholder: notatki.example.com
     language:
         label: Język
+share:
+    expiry:
+        label: Ważność
+    mode:
+        label: Tryb
+    pin:
+        label: Przypnij bieżącą wersję (późniejsze zmiany nie będą widoczne)
 sidebar:
     search:
         placeholder: Szukaj w drzewie…

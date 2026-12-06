@@ -4,9 +4,9 @@ import { scopeCss } from './utils/scopeCss';
 import './styles/fonts.js';
 import './styles/print.scss';
 
-const { content, css, anonymous, attachments } = JSON.parse(document.getElementById('note-print').textContent);
+const { content, css, censored, attachments } = JSON.parse(document.getElementById('note-print').textContent);
 
-const hiddenText = anonymous
+const hiddenText = censored
     ? ({ description }) => `<${description || t('note.export.censored')}>`
     : ({ value }) => value;
 
@@ -24,3 +24,5 @@ for (const image of article.querySelectorAll('img')) {
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(css.map((rules) => scopeCss(rules, '.print')).join('\n'));
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+
+document.querySelector('[data-print]')?.addEventListener('click', () => window.print());

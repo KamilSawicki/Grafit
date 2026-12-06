@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block theme %}light{% endblock %}
+{% block theme %}{{ share ? 'system' : 'light' }}{% endblock %}
 
 {% block title %}{{ note.title }}{% endblock %}
 
@@ -13,7 +13,14 @@
 {% endblock %}
 
 {% block body %}
-    <main class="print">
+    <main class="print{{ share ? ' print--share' }}">
+        {% if share %}
+            <nav class="print__actions" aria-label="{{ 'share.page.actions'|trans }}">
+                <button type="button" class="print__action" data-print>{{ 'share.page.print'|trans }}</button>
+                <a class="print__action" href="{{ share.pdf }}">{{ 'share.page.pdf'|trans }}</a>
+                <a class="print__action" href="{{ share.md }}">{{ 'share.page.markdown'|trans }}</a>
+            </nav>
+        {% endif %}
         {% if not note.anonymous %}
             <header class="print__header">
                 <span class="print__title">{{ note.title }}</span>
@@ -23,7 +30,7 @@
         <article class="note" id="note-content"></article>
     </main>
     <script type="application/json" id="note-print">
-        {{- {content: note.content, css: note.css, anonymous: note.anonymous, attachments: attachments}|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_UNICODE'))|raw -}}
+        {{- {content: note.content, css: note.css, censored: note.censored, attachments: attachments}|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP') b-or constant('JSON_UNESCAPED_UNICODE'))|raw -}}
     </script>
     {{ include('_translations.html.twig') }}
 {% endblock %}
