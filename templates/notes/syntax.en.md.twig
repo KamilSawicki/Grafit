@@ -61,10 +61,12 @@ An empty line starts a new paragraph. A single line break does not break the tex
 ```markdown
 [Symfony documentation](https://symfony.com/doc/current/)
 
-![Image description](/attachments/1)
+![Example image: mountains above a lake]({% endverbatim %}{{ image }}{% verbatim %})
 ```
 
 [Symfony documentation](https://symfony.com/doc/current/)
+
+{% endverbatim %}![Example image: mountains above a lake]({{ image }}){% verbatim %}
 
 You don't need to type images by hand: drag a file onto the editor, paste it from the clipboard (**Ctrl+V**) or use the image button on the toolbar, and the editor inserts the reference for you.
 

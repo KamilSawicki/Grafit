@@ -61,10 +61,12 @@ Pusty wiersz zaczyna nowy akapit. Pojedynczy znak nowej linii nie łamie tekstu.
 ```markdown
 [Dokumentacja Symfony](https://symfony.com/doc/current/)
 
-![Opis obrazu](/attachments/1)
+![Przykładowy obraz: góry nad jeziorem]({% endverbatim %}{{ image }}{% verbatim %})
 ```
 
 [Dokumentacja Symfony](https://symfony.com/doc/current/)
+
+{% endverbatim %}![Przykładowy obraz: góry nad jeziorem]({{ image }}){% verbatim %}
 
 Obrazów nie trzeba wpisywać ręcznie: przeciągnij plik na edytor, wklej go ze schowka (**Ctrl+V**) albo użyj przycisku obrazu na pasku narzędzi, a edytor sam wstawi odnośnik.
 

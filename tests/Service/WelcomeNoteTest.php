@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Service;
 
+use App\Entity\Attachment;
 use App\Entity\Note;
 use App\Entity\NoteRevision;
 use App\Entity\User;
@@ -58,6 +59,13 @@ final class WelcomeNoteTest extends KernelTestCase
         self::assertStringContainsString('#[hidden](przyklad-123)(hasło Wi-Fi)', $syntax->content);
         self::assertSame($syntax->contentHash(), $syntax->hash);
         self::assertCount(1, $this->em->getRepository(NoteRevision::class)->findBy(['note' => $syntax->id]));
+
+        $images = $this->em->getRepository(Attachment::class)->findBy(['user' => $user->getId()]);
+        self::assertCount(1, $images);
+        self::assertSame($syntax->id, $images[0]->note?->id);
+        self::assertSame('image/png', $images[0]->mimeType);
+        self::assertSame(2, substr_count($syntax->content, "](/attachments/{$images[0]->id})"));
+        self::assertStringNotContainsString('{{', $syntax->content);
     }
 
     private function purge(): void

@@ -7,6 +7,7 @@ namespace App\Service;
 use App\Entity\Attachment;
 use App\Entity\AttachmentContent;
 use App\Entity\Note;
+use App\Entity\User;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
@@ -23,13 +24,22 @@ class AttachmentStore
 
     public function store(Note $note, UploadedFile $file): Attachment
     {
-        $content = (string) file_get_contents($file->getPathname());
+        return $this->storeContent(
+            $note->user,
+            $note,
+            (string) file_get_contents($file->getPathname()),
+            mb_substr($file->getClientOriginalName(), 0, 255) ?: 'image',
+            (string) $file->getMimeType(),
+        );
+    }
 
+    public function storeContent(User $user, ?Note $note, string $content, string $filename, string $mimeType): Attachment
+    {
         $attachment = new Attachment();
-        $attachment->user = $note->user;
+        $attachment->user = $user;
         $attachment->note = $note;
-        $attachment->filename = mb_substr($file->getClientOriginalName(), 0, 255) ?: 'image';
-        $attachment->mimeType = (string) $file->getMimeType();
+        $attachment->filename = $filename;
+        $attachment->mimeType = $mimeType;
         $attachment->size = \strlen($content);
         $attachment->sha256 = hash('sha256', $content);
         $attachment->createdAt = new \DateTimeImmutable();
