@@ -1,0 +1,72 @@
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-literal,
+.hljs-built_in,
+.hljs-doctag {
+    color: var(--note-code-keyword);
+}
+
+.hljs-string,
+.hljs-regexp,
+.hljs-addition,
+.hljs-template-tag,
+.hljs-template-variable {
+    color: var(--note-code-string);
+}
+
+.hljs-comment,
+.hljs-quote,
+.hljs-deletion {
+    color: var(--note-code-comment);
+}
+
+.hljs-comment {
+    font-style: italic;
+}
+
+.hljs-number,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-variable.constant_ {
+    color: var(--note-code-number);
+}
+
+.hljs-title,
+.hljs-section,
+.hljs-selector-id,
+.hljs-selector-class {
+    color: var(--note-code-function);
+}
+
+.hljs-attr,
+.hljs-attribute,
+.hljs-property,
+.hljs-variable,
+.hljs-params,
+.hljs-selector-attr,
+.hljs-selector-pseudo,
+.hljs-name,
+.hljs-tag {
+    color: var(--note-code-attribute);
+}
+
+.hljs-type,
+.hljs-title.class_,
+.hljs-link {
+    color: var(--note-code-type);
+}
+
+.hljs-meta,
+.hljs-subst,
+.hljs-punctuation {
+    color: var(--note-code-meta);
+}
+
+.hljs-section,
+.hljs-strong {
+    font-weight: 600;
+}
+
+.hljs-emphasis {
+    font-style: italic;
+}

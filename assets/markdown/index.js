@@ -1,5 +1,6 @@
 import MarkdownIt from 'markdown-it';
 import { t } from '@/i18n';
+import { highlightCode } from '@/markdown/code';
 
 const HIDDEN_SOURCE = String.raw`#\[hidden\]\(([^)]*)\)\(([^)]*)\)`;
 const HIDDEN_PATTERN = new RegExp(HIDDEN_SOURCE, 'g');
@@ -23,7 +24,12 @@ function hiddenRule(state, silent) {
     return true;
 }
 
-const markdown = new MarkdownIt({ html: false, linkify: false, typographer: false });
+const markdown = new MarkdownIt({
+    html: false,
+    linkify: false,
+    typographer: false,
+    highlight: (code, language) => highlightCode(code, language.toLowerCase()),
+});
 
 markdown.inline.ruler.before('link', 'hidden', hiddenRule);
 markdown.renderer.rules.hidden = (tokens, index, options, env) => {

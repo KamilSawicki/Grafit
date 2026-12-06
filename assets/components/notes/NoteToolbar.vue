@@ -1,5 +1,6 @@
 <script setup>
 import ImageIcon from '@/components/ui/icons/ImageIcon.vue';
+import LinkIcon from '@/components/ui/icons/LinkIcon.vue';
 import { t } from '@/i18n';
 
 defineProps({
@@ -33,7 +34,7 @@ const groups = [
         { command: 'codeBlock', label: '{ }', title: t('editor.tools.code_block') },
         { command: 'horizontalRule', label: '—', title: t('editor.tools.horizontal_rule') },
         { command: 'table', label: '▦', title: t('editor.tools.table') },
-        { command: 'link', label: '[]()', title: t('editor.tools.link') },
+        { command: 'link', icon: LinkIcon, title: t('editor.tools.link') },
         { command: 'image', icon: ImageIcon, title: t('editor.tools.image') },
     ],
 ];
