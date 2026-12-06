@@ -289,4 +289,5 @@ versions:
     now: now · {words}
     save: Save current version
 welcome_note:
+    syntax_title: Markdown syntax
     title: Welcome to NotingApp

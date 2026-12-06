@@ -93,8 +93,9 @@ final class UsersControllerTest extends WebTestCase
         self::assertNotNull($created);
         self::assertContains('ROLE_ADMIN', $created->getRoles());
 
-        $notes = $this->em->getRepository(Note::class)->findBy(['user' => $created]);
-        self::assertCount(1, $notes);
+        $notes = $this->em->getRepository(Note::class)->findBy(['user' => $created], ['id' => 'ASC']);
+        self::assertCount(2, $notes);
+        self::assertSame(['Welcome to NotingApp', 'Markdown syntax'], array_map(static fn (Note $note) => $note->title, $notes));
         self::assertSame('Welcome to NotingApp', $notes[0]->title);
         self::assertStringStartsWith("# Welcome to NotingApp, New User!\n", $notes[0]->content);
         self::assertSame('users-new', $notes[0]->createdBy);

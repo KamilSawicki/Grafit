@@ -199,8 +199,10 @@ final class SetupControllerTest extends WebTestCase
         self::assertResponseStatusCodeSame(204);
 
         $this->em->clear();
-        $notes = $this->em->getRepository(Note::class)->findAll();
-        self::assertCount(1, $notes);
+        $notes = $this->em->getRepository(Note::class)->findBy([], ['id' => 'ASC']);
+        self::assertCount(2, $notes);
+        self::assertSame('Składnia Markdown', $notes[1]->title);
+        self::assertSame($notes[0], $notes[1]->parent);
         self::assertSame('setup-admin', $notes[0]->user->getLogin());
         self::assertSame('Witaj w NotingApp', $notes[0]->title);
         self::assertStringStartsWith("# Witaj w NotingApp, Anna & Co!\n", $notes[0]->content);

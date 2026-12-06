@@ -1,0 +1,139 @@
+{% verbatim %}# Składnia Markdown
+
+Ta notatka pokazuje, jak zapisać w edytorze każdy element notatki. Przy każdym przykładzie najpierw jest kod źródłowy, a pod nim wynik. Przełącz się na **Podział**, żeby widzieć źródło i podgląd obok siebie.
+
+## Nagłówki
+
+```markdown
+# Nagłówek 1. stopnia
+## Nagłówek 2. stopnia
+### Nagłówek 3. stopnia
+```
+
+Nagłówki mają od jednego do sześciu znaków `#`, a po nich spację.
+
+## Formatowanie tekstu
+
+```markdown
+**pogrubienie**, *kursywa*, ~~przekreślenie~~ i `kod w linii`
+```
+
+**pogrubienie**, *kursywa*, ~~przekreślenie~~ i `kod w linii`
+
+Pusty wiersz zaczyna nowy akapit. Pojedynczy znak nowej linii nie łamie tekstu.
+
+## Listy
+
+```markdown
+- punkt
+- kolejny punkt
+  - punkt zagnieżdżony (dwie spacje wcięcia)
+
+1. pierwszy
+2. drugi
+
+- [ ] zadanie do zrobienia
+- [x] zadanie zrobione
+```
+
+- punkt
+- kolejny punkt
+  - punkt zagnieżdżony (dwie spacje wcięcia)
+
+1. pierwszy
+2. drugi
+
+- [ ] zadanie do zrobienia
+- [x] zadanie zrobione
+
+**Enter** na końcu punktu dodaje następny, a **Enter** w pustym punkcie kończy listę.
+
+## Cytat
+
+```markdown
+> Cytat albo ważna uwaga.
+```
+
+> Cytat albo ważna uwaga.
+
+## Linki i obrazy
+
+```markdown
+[Dokumentacja Symfony](https://symfony.com/doc/current/)
+
+![Opis obrazu](/attachments/1)
+```
+
+[Dokumentacja Symfony](https://symfony.com/doc/current/)
+
+Obrazów nie trzeba wpisywać ręcznie: przeciągnij plik na edytor, wklej go ze schowka (**Ctrl+V**) albo użyj przycisku obrazu na pasku narzędzi, a edytor sam wstawi odnośnik.
+
+## Tabela
+
+```markdown
+| Narzędzie | Do czego | Skrót |
+| --- | :---: | ---: |
+| Pogrubienie | wyróżnienie | Ctrl+B |
+| Kursywa | akcent | Ctrl+I |
+```
+
+| Narzędzie | Do czego | Skrót |
+| --- | :---: | ---: |
+| Pogrubienie | wyróżnienie | Ctrl+B |
+| Kursywa | akcent | Ctrl+I |
+
+Dwukropki w drugim wierszu wyrównują kolumnę: `:---:` do środka, `---:` do prawej.
+
+## Blok kodu
+
+Blok kodu otaczają trzy znaki ` ``` `. Język podany po otwierających znakach koloruje składnię w edytorze, podglądzie, PDF i udostępnionych linkach.
+
+````markdown
+```php
+function greet(string $name): string
+{
+    return "Cześć, $name!"; // komentarz
+}
+```
+````
+
+```php
+function greet(string $name): string
+{
+    return "Cześć, $name!"; // komentarz
+}
+```
+
+```yaml
+# konfiguracja
+framework:
+    rate_limiter:
+        share_pdf: { policy: sliding_window, limit: 10 }
+```
+
+```sql
+SELECT title, updated_at FROM notes WHERE parent_id IS NULL ORDER BY title;
+```
+
+Obsługiwane języki to m.in. `bash`, `css`, `diff`, `dockerfile`, `go`, `html`, `ini`, `java`, `js`, `json`, `kotlin`, `markdown`, `php`, `python`, `rust`, `scss`, `sql`, `ts`, `twig`, `xml` i `yaml`. Blok bez języka zostaje zwykłym tekstem.
+
+## Dane wrażliwe
+
+```markdown
+Hasło do Wi-Fi: #[hidden](przyklad-123)(hasło Wi-Fi)
+```
+
+Hasło do Wi-Fi: #[hidden](przyklad-123)(hasło Wi-Fi)
+
+W nawiasach jest najpierw wartość, a potem jej opis; żadne z nich nie może zawierać nawiasów okrągłych. Zaznacz tekst i naciśnij **Ctrl+Shift+H**, żeby oznaczyć go jako dane wrażliwe. Podgląd wyróżnia wartość, a eksport anonimowy i udostępnione linki pokazują zamiast niej opis: `<hasło Wi-Fi>`.
+
+## Linia pozioma
+
+```markdown
+---
+```
+
+---
+
+Linia pozioma oddziela sekcje notatki. Zostaw nad nią pusty wiersz, bo inaczej `---` zamieni poprzedni wiersz w nagłówek.
+{% endverbatim %}

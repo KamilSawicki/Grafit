@@ -23,11 +23,20 @@ class WelcomeNote
 
     public function createFor(User $user): Note
     {
+        $welcome = $this->create($user, 'welcome_note.title', 'welcome');
+        $syntax = $this->create($user, 'welcome_note.syntax_title', 'syntax');
+        $syntax->parent = $welcome;
+
+        return $welcome;
+    }
+
+    private function create(User $user, string $title, string $template): Note
+    {
         $note = new Note();
         $note->user = $user;
         $note->createdBy = $user->getUserIdentifier();
-        $note->title = $this->translator->trans('welcome_note.title');
-        $note->content = $this->twig->render($this->template(), ['name' => $user->getName()]);
+        $note->title = $this->translator->trans($title);
+        $note->content = $this->twig->render($this->template($template), ['name' => $user->getName()]);
         $note->hash = $note->contentHash();
         $this->em->persist($note);
 
@@ -41,12 +50,12 @@ class WelcomeNote
         return $note;
     }
 
-    private function template(): string
+    private function template(string $name): string
     {
-        $template = \sprintf('notes/welcome.%s.md.twig', $this->translator->getLocale());
+        $template = \sprintf('notes/%s.%s.md.twig', $name, $this->translator->getLocale());
 
         return $this->twig->getLoader()->exists($template)
             ? $template
-            : \sprintf('notes/welcome.%s.md.twig', self::FALLBACK_LOCALE);
+            : \sprintf('notes/%s.%s.md.twig', $name, self::FALLBACK_LOCALE);
     }
 }
