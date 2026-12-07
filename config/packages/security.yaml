@@ -27,7 +27,7 @@ security:
                 default_target_path: app
             remember_me:
                 secret: '%kernel.secret%'
-                lifetime: 2592000
+                lifetime: 15552000
             logout:
                 path: app_logout
                 # where to redirect after logout

@@ -3,7 +3,7 @@ appearance:
         label: Motyw
 login:
     remember_me:
-        label: Zapamiętaj mnie na 30 dni
+        label: Zapamiętaj mnie na 180 dni
     username:
         placeholder: np. anna
 note:

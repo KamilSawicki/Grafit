@@ -14,7 +14,7 @@ final class RememberMeTest extends WebTestCase
 {
     private const string LOGIN = 'remember-user';
     private const string COOKIE = 'REMEMBERME';
-    private const int LIFETIME = 30 * 24 * 60 * 60;
+    private const int LIFETIME = 180 * 24 * 60 * 60;
 
     private KernelBrowser $client;
     private EntityManagerInterface $em;
@@ -38,7 +38,7 @@ final class RememberMeTest extends WebTestCase
         $this->client->request('GET', '/login');
 
         self::assertSelectorExists('input[type="checkbox"][name="_remember_me"]:not([checked])');
-        self::assertSelectorTextContains('label.checkbox', 'Remember me for 30 days');
+        self::assertSelectorTextContains('label.checkbox', 'Remember me for 180 days');
     }
 
     public function testSessionIsNotRememberedByDefault(): void

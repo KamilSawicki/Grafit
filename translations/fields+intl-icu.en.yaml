@@ -3,7 +3,7 @@ appearance:
         label: Theme
 login:
     remember_me:
-        label: Remember me for 30 days
+        label: Remember me for 180 days
     username:
         placeholder: e.g. anna
 note:
