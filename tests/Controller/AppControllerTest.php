@@ -39,6 +39,20 @@ final class AppControllerTest extends WebTestCase
         self::assertSame('Search the tree…', $translations['fields']['sidebar.search.placeholder']);
     }
 
+    public function testDeclaresFavicons(): void
+    {
+        $client = $this->createAuthenticatedClient();
+        $client->request('GET', '/app');
+
+        self::assertSelectorExists('link[rel="icon"][href="/favicon.svg"][type="image/svg+xml"]');
+        self::assertSelectorExists('link[rel="icon"][href="/favicon.ico"]');
+        self::assertSelectorExists('link[rel="apple-touch-icon"][href="/apple-touch-icon.png"]');
+
+        foreach (['favicon.svg', 'favicon.ico', 'apple-touch-icon.png'] as $file) {
+            self::assertFileExists(static::getContainer()->getParameter('kernel.project_dir').'/public/'.$file);
+        }
+    }
+
     public function testRootRedirectsAnonymousUserToLogin(): void
     {
         $client = static::createClient();
