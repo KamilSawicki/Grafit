@@ -24,6 +24,68 @@ function hiddenRule(state, silent) {
     return true;
 }
 
+const NOTE_KEY_PATTERN = /(?<![\p{L}\p{N}_-])N-([1-9]\d*)(?![\p{L}\p{N}_])/gu;
+
+function linkNoteKeys(state) {
+    if (!state.env.noteLink) {
+        return;
+    }
+
+    for (const block of state.tokens) {
+        if (block.type !== 'inline') {
+            continue;
+        }
+
+        const children = [];
+        let linkDepth = 0;
+
+        for (const token of block.children) {
+            linkDepth += token.type === 'link_open' ? 1 : token.type === 'link_close' ? -1 : 0;
+
+            if (token.type !== 'text' || linkDepth > 0) {
+                children.push(token);
+                continue;
+            }
+
+            let position = 0;
+
+            for (const match of token.content.matchAll(NOTE_KEY_PATTERN)) {
+                const href = state.env.noteLink(Number(match[1]));
+
+                if (!href) {
+                    continue;
+                }
+
+                if (match.index > position) {
+                    children.push(textToken(state, token.content.slice(position, match.index), token.level));
+                }
+
+                const open = new state.Token('link_open', 'a', 1);
+                open.attrs = [
+                    ['href', href],
+                    ['class', 'note-link'],
+                    ['data-note-key', match[0]],
+                ];
+                const close = new state.Token('link_close', 'a', -1);
+                children.push(open, textToken(state, match[0], token.level + 1), close);
+                position = match.index + match[0].length;
+            }
+
+            children.push(position === 0 ? token : textToken(state, token.content.slice(position), token.level));
+        }
+
+        block.children = children;
+    }
+}
+
+function textToken(state, content, level) {
+    const token = new state.Token('text', '', 0);
+    token.content = content;
+    token.level = level;
+
+    return token;
+}
+
 const markdown = new MarkdownIt({
     html: false,
     linkify: false,
@@ -32,6 +94,7 @@ const markdown = new MarkdownIt({
 });
 
 markdown.inline.ruler.before('link', 'hidden', hiddenRule);
+markdown.core.ruler.push('note_links', linkNoteKeys);
 markdown.core.ruler.push('source_lines', (state) => {
     if (!state.env.sourceLines) {
         return;
@@ -55,8 +118,8 @@ markdown.renderer.rules.hidden = (tokens, index, options, env) => {
     return `<span class="note-hidden" title="${title}">${markdown.utils.escapeHtml(value)}</span>`;
 };
 
-export function renderMarkdown(content, { hiddenText, sourceLines = false } = {}) {
-    return markdown.render(content, { hiddenText, sourceLines });
+export function renderMarkdown(content, { hiddenText, noteLink, sourceLines = false } = {}) {
+    return markdown.render(content, { hiddenText, noteLink, sourceLines });
 }
 
 export function countHidden(content) {

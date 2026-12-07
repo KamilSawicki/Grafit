@@ -8,6 +8,7 @@ import BaseButton from '@/components/ui/BaseButton.vue';
 import { t } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
 import { AiAccess, useNotesStore } from '@/stores/notes';
+import { noteRoute } from '@/utils/noteKey';
 
 const router = useRouter();
 const notesStore = useNotesStore();
@@ -34,7 +35,7 @@ function togglePicker(name) {
 }
 
 function open(target) {
-    router.push({ name: 'note', params: { id: target.id } });
+    router.push(noteRoute(target));
 }
 
 function setParent(newParent) {

@@ -16,14 +16,20 @@ use Doctrine\Common\Collections\Collection;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'notes')]
+#[ORM\UniqueConstraint(name: 'UNIQ_NOTES_USER_NUMBER', columns: ['user_id', 'number'])]
 class Note implements AuditableInterface, TimestamptableInterface, UserFkInterface
 {
     use Timestamptable, Auditable, UserFk;
+
+    public const string KEY_PREFIX = 'N-';
 
     #[ORM\Column]
     #[ORM\Id]
     #[ORM\GeneratedValue]
     public int $id;
+
+    #[ORM\Column]
+    public int $number;
 
     #[ORM\ManyToOne(inversedBy: 'subs')]
     #[ORM\JoinColumn(onDelete: 'CASCADE')]
@@ -64,6 +70,11 @@ class Note implements AuditableInterface, TimestamptableInterface, UserFkInterfa
     {
         $this->subs = new ArrayCollection();
         $this->related = new ArrayCollection();
+    }
+
+    public function key(): string
+    {
+        return self::KEY_PREFIX.$this->number;
     }
 
     public function contentHash(): string

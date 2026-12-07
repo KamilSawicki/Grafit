@@ -72,9 +72,36 @@ final class NotesControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame([
-            ['id' => (string) $parentId, 'title' => 'Parent', 'parentId' => null, 'aiAccess' => 'full'],
-            ['id' => (string) $childId, 'title' => 'Child', 'parentId' => (string) $parentId, 'aiAccess' => 'full'],
+            ['id' => (string) $parentId, 'number' => 1, 'title' => 'Parent', 'parentId' => null, 'aiAccess' => 'full'],
+            ['id' => (string) $childId, 'number' => 2, 'title' => 'Child', 'parentId' => (string) $parentId, 'aiAccess' => 'full'],
         ], json_decode((string) $client->getResponse()->getContent(), true));
+    }
+
+    public function testNumbersAreCountedPerUserAndNeverReused(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+
+        $this->purge($em);
+
+        $client->loginUser($this->createUser($em, 'notes-test'));
+        $first = $this->createNote($client, 'First');
+        self::assertSame(1, json_decode((string) $client->getResponse()->getContent(), true)['number']);
+        $second = $this->createNote($client, 'Second');
+        self::assertSame(2, json_decode((string) $client->getResponse()->getContent(), true)['number']);
+
+        $client->jsonRequest('DELETE', "/api/note/$second");
+        self::assertResponseStatusCodeSame(204);
+
+        $this->createNote($client, 'Third');
+        self::assertSame(3, json_decode((string) $client->getResponse()->getContent(), true)['number']);
+
+        $client->loginUser($this->createUser($em, 'notes-other'));
+        $this->createNote($client, 'Foreign');
+        self::assertSame(1, json_decode((string) $client->getResponse()->getContent(), true)['number']);
+
+        $em->clear();
+        self::assertSame('N-1', $em->find(Note::class, $first)->key());
     }
 
     public function testShowReturnsContentAndVersionsNewestFirst(): void

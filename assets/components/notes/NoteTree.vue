@@ -8,6 +8,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import { t } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
 import { AiAccess, useNotesStore } from '@/stores/notes';
+import { noteRoute } from '@/utils/noteKey';
 
 const props = defineProps({
     query: {
@@ -125,7 +126,7 @@ watch(
             :aria-level="row.depth + 1"
             :aria-expanded="row.hasChildren ? row.expanded : undefined"
             :aria-selected="row.note.id === notesStore.selectedId"
-            @click="router.push({ name: 'note', params: { id: row.note.id } })"
+            @click="router.push(noteRoute(row.note))"
         >
             <button
                 v-if="row.hasChildren"

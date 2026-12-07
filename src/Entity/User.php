@@ -40,9 +40,17 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $lastLoginAt = null;
 
+    #[ORM\Column(options: ['default' => 0])]
+    private int $lastNoteNumber = 0;
+
     public function getId(): ?int
     {
         return $this->id;
+    }
+
+    public function nextNoteNumber(): int
+    {
+        return ++$this->lastNoteNumber;
     }
 
     public function getLogin(): ?string

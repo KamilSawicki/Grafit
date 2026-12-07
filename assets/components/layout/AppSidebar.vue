@@ -8,6 +8,7 @@ import NoteTree from '@/components/notes/NoteTree.vue';
 import { t } from '@/i18n';
 import { useLayoutStore } from '@/stores/layout';
 import { useNotesStore } from '@/stores/notes';
+import { noteRoute } from '@/utils/noteKey';
 
 const router = useRouter();
 const layout = useLayoutStore();
@@ -18,7 +19,7 @@ async function createNote() {
     const note = await notesStore.create(t('note.default_title'));
 
     query.value = '';
-    router.push({ name: 'note', params: { id: note.id } });
+    router.push(noteRoute(note));
 }
 </script>
 

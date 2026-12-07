@@ -83,6 +83,9 @@ note:
         unsaved: Unsaved changes
     hidden:
         title: Sensitive data · {description}
+    key:
+        copied: Copied
+        copy: Copy the identifier
     mode:
         edit: Edit
         preview: Preview

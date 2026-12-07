@@ -9,6 +9,7 @@ import { t } from '@/i18n';
 import { useLayoutStore } from '@/stores/layout';
 import { useNoteStore } from '@/stores/note';
 import { AiAccess, useNotesStore } from '@/stores/notes';
+import { noteKey } from '@/utils/noteKey';
 import { displayTitle } from '@/utils/noteTitle';
 
 const props = defineProps({
@@ -23,6 +24,16 @@ const notesStore = useNotesStore();
 const noteStore = useNoteStore();
 
 const isShareDialogOpen = ref(false);
+const isKeyCopied = ref(false);
+const key = computed(() => noteKey(props.note));
+let copiedTimeout;
+
+async function copyKey() {
+    await navigator.clipboard.writeText(key.value);
+    isKeyCopied.value = true;
+    clearTimeout(copiedTimeout);
+    copiedTimeout = setTimeout(() => (isKeyCopied.value = false), 1500);
+}
 
 const breadcrumb = computed(() =>
     [
@@ -34,7 +45,17 @@ const breadcrumb = computed(() =>
 
 <template>
     <header class="note-header">
-        <div class="note-header__breadcrumb">{{ breadcrumb }}</div>
+        <div class="note-header__meta">
+            <button
+                type="button"
+                class="note-header__key"
+                :title="$t(isKeyCopied ? 'note.key.copied' : 'note.key.copy')"
+                @click="copyKey"
+            >
+                {{ isKeyCopied ? $t('note.key.copied') : key }}
+            </button>
+            <div class="note-header__breadcrumb">{{ breadcrumb }}</div>
+        </div>
         <div class="note-header__row">
             <BaseButton
                 v-if="!layout.isSidebarOpen"
@@ -97,6 +118,30 @@ const breadcrumb = computed(() =>
     gap: 8px;
     padding: 14px 24px 12px;
     border-bottom: 1px solid var(--color-divider);
+
+    &__meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-width: 0;
+    }
+
+    &__key {
+        flex: none;
+        padding: 1px 6px;
+        border: 1px solid var(--color-border);
+        border-radius: var(--radius-sm);
+        background: var(--color-surface);
+        color: var(--color-text-secondary);
+        font-family: var(--font-mono);
+        font-size: 12px;
+        cursor: pointer;
+
+        &:hover {
+            border-color: var(--color-border-hover);
+            color: var(--color-text);
+        }
+    }
 
     &__breadcrumb {
         overflow: hidden;

@@ -43,6 +43,7 @@ class NotesController extends AbstractController
         return $this->json(array_map(
             fn (Note $note) => new NoteListItem(
                 (string) $note->id,
+                $note->number,
                 $note->title,
                 $note->parent ? (string) $note->parent->id : null,
                 $note->aiAccess,
@@ -96,7 +97,7 @@ class NotesController extends AbstractController
         $this->addRevision($note);
         $this->em->flush();
 
-        return $this->json(['note' => $note->id], 201);
+        return $this->json(['note' => $note->id, 'number' => $note->number], 201);
     }
 
     #[Route('/{id}/edit', requirements: ['id' => '\d+'], methods: ['PUT'])]

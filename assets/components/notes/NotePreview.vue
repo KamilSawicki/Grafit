@@ -1,8 +1,11 @@
 <script setup>
 import { computed, onUnmounted, useTemplateRef, watchEffect } from 'vue';
+import { useRouter } from 'vue-router';
 import { renderMarkdown } from '@/markdown';
 import { useNoteStore } from '@/stores/note';
+import { useNotesStore } from '@/stores/notes';
 import { useStylesStore } from '@/stores/styles';
+import { noteRoute } from '@/utils/noteKey';
 import { scopeCss } from '@/utils/scopeCss';
 
 const props = defineProps({
@@ -12,11 +15,30 @@ const props = defineProps({
     },
 });
 
+const router = useRouter();
 const noteStore = useNoteStore();
+const notesStore = useNotesStore();
 const stylesStore = useStylesStore();
 
 const element = useTemplateRef('element');
-const html = computed(() => renderMarkdown(props.content, { sourceLines: true }));
+const html = computed(() => renderMarkdown(props.content, { noteLink, sourceLines: true }));
+
+function noteLink(number) {
+    const note = notesStore.findByNumber(number);
+
+    return note ? router.resolve(noteRoute(note)).href : null;
+}
+
+function openNoteLink(event) {
+    const link = event.target.closest('a[data-note-key]');
+
+    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+        return;
+    }
+
+    event.preventDefault();
+    router.push({ name: 'note', params: { key: link.dataset.noteKey } });
+}
 
 const previewId = crypto.randomUUID();
 const scope = `.note-preview[data-preview="${previewId}"]`;
@@ -41,7 +63,7 @@ onUnmounted(() => {
 <template>
     <div ref="element" class="note-preview" :data-preview="previewId">
         <!-- eslint-disable-next-line vue/no-v-html -- markdown-it escapes HTML in the content (html: false). -->
-        <article class="note" v-html="html" />
+        <article class="note" @click="openNoteLink" v-html="html" />
     </div>
 </template>
 

@@ -1,7 +1,9 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import NotesLayout from '@/layouts/NotesLayout.vue';
 import HomeView from '@/views/HomeView.vue';
+import { useNotesStore } from '@/stores/notes';
 import { useUserStore } from '@/stores/user';
+import { noteRoute, parseNoteKey } from '@/utils/noteKey';
 
 const router = createRouter({
     history: createWebHistory('/app/'),
@@ -16,10 +18,20 @@ const router = createRouter({
                     component: HomeView,
                 },
                 {
-                    path: 'notes/:id',
+                    path: 'notes/:key(N-\\d+)',
                     name: 'note',
                     component: () => import('@/views/NoteView.vue'),
-                    props: true,
+                    props: (route) => ({
+                        id: useNotesStore().findByNumber(parseNoteKey(route.params.key))?.id ?? '',
+                    }),
+                },
+                {
+                    path: 'notes/:id(\\d+)',
+                    redirect: (to) => {
+                        const note = useNotesStore().find(to.params.id);
+
+                        return note ? noteRoute(note) : { name: 'home' };
+                    },
                 },
             ],
         },

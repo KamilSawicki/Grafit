@@ -83,6 +83,9 @@ note:
         unsaved: Niezapisane zmiany
     hidden:
         title: Dane wrażliwe · {description}
+    key:
+        copied: Skopiowano
+        copy: Kopiuj identyfikator
     mode:
         edit: Edycja
         preview: Podgląd
