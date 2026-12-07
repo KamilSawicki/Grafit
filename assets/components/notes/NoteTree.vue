@@ -8,7 +8,7 @@ import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
 import { t } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
 import { AiAccess, useNotesStore } from '@/stores/notes';
-import { noteRoute } from '@/utils/noteKey';
+import { noteKey, noteRoute } from '@/utils/noteKey';
 
 const props = defineProps({
     query: {
@@ -53,6 +53,7 @@ function matches(note) {
     return (
         !normalizedQuery.value ||
         note.title.toLowerCase().includes(normalizedQuery.value) ||
+        noteKey(note).toLowerCase().startsWith(normalizedQuery.value) ||
         notesStore.childrenOf(note.id).some(matches)
     );
 }
@@ -140,6 +141,7 @@ watch(
             <span v-else class="note-tree__toggle" />
 
             <NoteTitle :title="row.note.title" class="note-tree__title" />
+            <span class="note-tree__key">{{ noteKey(row.note) }}</span>
 
             <AiDeniedBadge v-if="row.note.aiAccess === AiAccess.DENY" />
             <BaseButton
@@ -226,6 +228,14 @@ watch(
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
+    }
+
+    &__key {
+        flex: none;
+        color: var(--color-text-faint);
+        font-family: var(--font-mono);
+        font-size: 11px;
+        font-weight: 400;
     }
 
     &__delete {
