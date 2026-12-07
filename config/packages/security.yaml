@@ -25,6 +25,9 @@ security:
                 check_path: app_login
                 enable_csrf: true
                 default_target_path: app
+            remember_me:
+                secret: '%kernel.secret%'
+                lifetime: 2592000
             logout:
                 path: app_logout
                 # where to redirect after logout

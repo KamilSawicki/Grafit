@@ -2,6 +2,8 @@ appearance:
     theme:
         label: Motyw
 login:
+    remember_me:
+        label: Zapamiętaj mnie na 30 dni
     username:
         placeholder: np. anna
 note:

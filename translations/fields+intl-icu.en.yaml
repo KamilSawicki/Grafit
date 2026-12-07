@@ -2,6 +2,8 @@ appearance:
     theme:
         label: Theme
 login:
+    remember_me:
+        label: Remember me for 30 days
     username:
         placeholder: e.g. anna
 note:

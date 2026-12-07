@@ -102,6 +102,23 @@
     }
 }
 
+.checkbox {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--color-text-secondary);
+    font-size: 13px;
+    cursor: pointer;
+
+    &__input {
+        width: 15px;
+        height: 15px;
+        margin: 0;
+        accent-color: var(--color-text);
+        cursor: pointer;
+    }
+}
+
 .input {
     height: 40px;
     padding: 0 12px;

@@ -34,6 +34,11 @@
                     <input type="password" name="_password" class="input" autocomplete="current-password" required>
                 </label>
 
+                <label class="checkbox">
+                    <input type="checkbox" name="_remember_me" class="checkbox__input">
+                    <span>{{ 'login.remember_me.label'|trans({}, 'fields') }}</span>
+                </label>
+
                 {% if error %}
                     <p class="login__error" role="alert">{{ error.messageKey|trans(error.messageData, 'security') }}</p>
                 {% endif %}
