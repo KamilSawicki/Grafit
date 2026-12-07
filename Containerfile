@@ -79,4 +79,11 @@ COPY container/php/conf.d/app.prod.ini /usr/local/etc/php/conf.d/zz-app.prod.ini
 
 COPY --from=vendor --chown=www-data:www-data /app /app
 
+ARG APP_VERSION=dev
+ARG APP_COMMIT=
+ARG APP_BUILD_DATE=
+ENV APP_VERSION=${APP_VERSION} \
+    APP_COMMIT=${APP_COMMIT} \
+    APP_BUILD_DATE=${APP_BUILD_DATE}
+
 USER www-data

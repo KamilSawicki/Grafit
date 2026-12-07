@@ -2,10 +2,11 @@
 import { computed, onMounted } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { useTheme } from '@/composables/useTheme';
-import { t } from '@/i18n';
+import { formatDateTime, t } from '@/i18n';
 import { useStylesStore } from '@/stores/styles';
 import { useUserStore } from '@/stores/user';
 import { useUsersStore } from '@/stores/users';
+import { appVersion } from '@/utils/appVersion';
 import { countCssRules } from '@/utils/scopeCss';
 
 const stylesStore = useStylesStore();
@@ -18,6 +19,8 @@ onMounted(() => {
         usersStore.load();
     }
 });
+
+const buildDate = appVersion.buildDate ? formatDateTime(appVersion.buildDate) : null;
 
 const sections = computed(() => [
     {
@@ -82,6 +85,12 @@ const sections = computed(() => [
             </nav>
 
             <a href="/logout" class="settings-layout__logout">{{ $t('settings.logout') }}</a>
+
+            <footer class="settings-layout__version">
+                <span>{{ $t('settings.version.label', { version: appVersion.version }) }}</span>
+                <code v-if="appVersion.commit" class="settings-layout__commit">{{ appVersion.commit }}</code>
+                <span v-if="buildDate">{{ $t('settings.version.built', { date: buildDate }) }}</span>
+            </footer>
         </aside>
 
         <main class="settings-layout__main">
@@ -182,6 +191,19 @@ const sections = computed(() => [
             background: var(--color-danger-bg);
             color: var(--color-danger);
         }
+    }
+
+    &__version {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 2px 8px;
+        padding: 8px 10px 0;
+        color: var(--color-text-faint);
+        font-size: 11px;
+    }
+
+    &__commit {
+        font-family: var(--font-mono);
     }
 
     &__main {

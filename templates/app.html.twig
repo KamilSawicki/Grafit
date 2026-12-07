@@ -11,4 +11,7 @@
 {% block body %}
     <div id="app"></div>
     {{ include('_translations.html.twig') }}
+    <script type="application/json" id="app-version">
+        {{- version|json_encode(constant('JSON_HEX_TAG') b-or constant('JSON_HEX_AMP'))|raw -}}
+    </script>
 {% endblock %}

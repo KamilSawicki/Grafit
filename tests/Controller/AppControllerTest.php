@@ -39,6 +39,15 @@ final class AppControllerTest extends WebTestCase
         self::assertSame('Search the tree…', $translations['fields']['sidebar.search.placeholder']);
     }
 
+    public function testEmbedsAppVersion(): void
+    {
+        $client = $this->createAuthenticatedClient();
+        $crawler = $client->request('GET', '/app');
+
+        $version = json_decode($crawler->filter('script#app-version')->text(), true, flags: \JSON_THROW_ON_ERROR);
+        self::assertSame(['version' => 'dev', 'commit' => null, 'buildDate' => null], $version);
+    }
+
     public function testDeclaresFavicons(): void
     {
         $client = $this->createAuthenticatedClient();
