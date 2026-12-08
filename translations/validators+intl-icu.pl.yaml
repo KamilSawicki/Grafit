@@ -1,3 +1,6 @@
+oauth_client:
+    redirect_uri:
+        invalid: '{uri} nie jest dozwolonym adresem przekierowania. Użyj HTTPS albo HTTP na localhost, 127.0.0.1 lub [::1].'
 user:
     login:
         taken: Ten login jest już zajęty.

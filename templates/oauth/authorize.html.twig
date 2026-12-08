@@ -1,0 +1,52 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'oauth.authorize.title'|trans }} · Grafit{% endblock %}
+
+{% block stylesheets %}
+    {{ vite_entry_link_tags('login') }}
+{% endblock %}
+
+{% block javascripts %}
+    {{ vite_entry_script_tags('login') }}
+{% endblock %}
+
+{% block body %}
+    <main class="login">
+        <div class="login__container">
+            <div class="brand">
+                <span class="brand__mark">G</span>
+                <span class="brand__name">Grafit</span>
+            </div>
+
+            <form method="post" class="login__card">
+                <div class="login__heading">
+                    <h1 class="login__title">{{ 'oauth.authorize.title'|trans }}</h1>
+                    <p class="login__subtitle">{{ 'oauth.authorize.subtitle'|trans({name: client.name}) }}</p>
+                </div>
+
+                <ul class="consent__scopes">
+                    <li>{{ 'oauth.authorize.scopes.notes'|trans }}</li>
+                    <li>{{ 'oauth.authorize.scopes.ai_access'|trans }}</li>
+                </ul>
+
+                <dl class="consent__details">
+                    <dt>{{ 'oauth.authorize.account'|trans }}</dt>
+                    <dd>{{ app.user.name }} ({{ app.user.login }})</dd>
+                    <dt>{{ 'oauth.authorize.redirect'|trans }}</dt>
+                    <dd class="consent__uri">{{ redirect_uri }}</dd>
+                </dl>
+
+                {% if expired %}
+                    <p class="login__error" role="alert">{{ 'oauth.authorize.expired'|trans }}</p>
+                {% endif %}
+
+                <input type="hidden" name="_csrf_token" value="{{ csrf_token(constant('App\\EventListeners\\OAuthConsentListener::CSRF_TOKEN_ID')) }}">
+
+                <div class="consent__actions">
+                    <button type="submit" name="decision" value="deny" class="consent__deny">{{ 'oauth.authorize.deny'|trans }}</button>
+                    <button type="submit" name="decision" value="approve" class="login__submit">{{ 'oauth.authorize.approve'|trans }}</button>
+                </div>
+            </form>
+        </div>
+    </main>
+{% endblock %}

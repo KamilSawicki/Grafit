@@ -3,18 +3,22 @@ import { computed, onMounted } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { useTheme } from '@/composables/useTheme';
 import { formatDateTime, t } from '@/i18n';
+import { useServicesStore } from '@/stores/services';
 import { useStylesStore } from '@/stores/styles';
 import { useUserStore } from '@/stores/user';
 import { useUsersStore } from '@/stores/users';
 import { appVersion } from '@/utils/appVersion';
 import { countCssRules } from '@/utils/scopeCss';
 
+const servicesStore = useServicesStore();
 const stylesStore = useStylesStore();
 const userStore = useUserStore();
 const usersStore = useUsersStore();
 const { theme } = useTheme();
 
 onMounted(() => {
+    servicesStore.load();
+
     if (userStore.user.isAdmin) {
         usersStore.load();
     }
@@ -35,6 +39,11 @@ const sections = computed(() => [
                 to: { name: 'settings-appearance' },
                 label: t('settings.appearance.title'),
                 description: t(`settings.appearance.themes.${theme.value}`),
+            },
+            {
+                to: { name: 'settings-services' },
+                label: t('settings.services.title'),
+                description: t('settings.services.nav_description', { count: servicesStore.services.length }),
             },
         ],
     },

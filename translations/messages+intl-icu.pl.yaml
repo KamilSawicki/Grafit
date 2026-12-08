@@ -121,6 +121,22 @@ note_tree:
     empty: Brak notatek
     expand: Rozwiń
     no_matches: Żadna notatka nie pasuje do wyszukiwania.
+oauth:
+    authorize:
+        account: Konto
+        approve: Zezwól
+        deny: Odmów
+        expired: Formularz wygasł. Spróbuj ponownie.
+        redirect: Przekierowanie do
+        scopes:
+            ai_access: Obowiązuje tryb dostępu AI każdej notatki, notatki z zabronionym dostępem pozostają ukryte.
+            notes: Odczyt Twoich notatek przez serwer MCP.
+        subtitle: Usługa „{name}” prosi o dostęp do Twojego konta w Grafit.
+        title: Zezwolić na dostęp?
+    foreign_client:
+        logout: Zaloguj się na inne konto
+        message: Tę usługę zarejestrował inny użytkownik. Dostęp może jej przyznać tylko właściciel.
+        title: Usługa niedostępna
 related:
     add: Dodaj powiązaną notatkę
     change_parent: Zmień notatkę nadrzędną
@@ -133,6 +149,43 @@ related:
     remove: Usuń powiązanie
     remove_parent: Przenieś na najwyższy poziom
     top_level: najwyższy poziom
+services:
+    add: + Dodaj usługę
+    columns:
+        actions: Akcje
+        client_id: Client ID
+        name: Nazwa
+        redirect_uris: Adresy przekierowania
+    copied: Skopiowano
+    copy: Kopiuj
+    created:
+        client_id: Client ID
+        close: Gotowe
+        message: Wpisz client ID i sekret klienta w ustawieniach konektora agenta, razem z adresem serwera MCP. Skopiuj sekret teraz, przechowujemy tylko jego skrót, więc nie zostanie pokazany ponownie.
+        secret: Sekret klienta (client secret)
+        title: Usługa zarejestrowana
+    delete:
+        button: Usuń
+        confirm: Usuń usługę
+        message: Usługa „{name}” zostanie usunięta, a wszystkie wydane jej tokeny przestaną działać.
+        title: Usunąć usługę?
+    edit: Edytuj
+    empty: Nie masz jeszcze usług. Zarejestruj agenta AI, aby mógł czytać Twoje notatki przez MCP.
+    form:
+        cancel: Anuluj
+        errors:
+            required: Uzupełnij nazwę i co najmniej jeden adres przekierowania.
+            save_failed: Nie udało się zapisać usługi. Spróbuj ponownie.
+        redirect_uris_hint: Jeden adres w wierszu, podpowiedziane są adresy Claude i agentów działających na Twoim komputerze. HTTPS albo HTTP na localhost, 127.0.0.1 lub [::1] (dla 127.0.0.1 i [::1] akceptowany jest dowolny port).
+        save: Zapisz
+        title_edit: Edycja usługi
+        title_new: Nowa usługa
+    revoke:
+        button: Odbierz dostęp
+        confirm: Odbierz dostęp
+        message: Wszystkie tokeny wydane usłudze „{name}” przestaną działać. Usługa pozostanie zarejestrowana i może ponownie poprosić o dostęp.
+        title: Odebrać dostęp?
+    server_url: Adres serwera MCP
 session:
     expired:
         message: Twoja sesja się zakończyła, np. po dłuższej przerwie, wylogowaniu albo zmianie hasła. Zaloguj się ponownie, aby kontynuować.
@@ -167,6 +220,10 @@ settings:
     sections:
         account: Twoje konto
         admin: Administracja
+    services:
+        description: Agenci AI (np. Claude albo IDE), którzy łączą się z Twoimi notatkami przez MCP. Każda usługa dostaje client ID i sekret klienta do wpisania w agencie; dostęp przyznajesz przez OAuth, więc agent nigdy nie widzi Twojego hasła.
+        nav_description: '{count, plural, one {# usługa} few {# usługi} many {# usług} other {# usługi}}'
+        title: Usługi
     title: Ustawienia
     users:
         description: Rejestracja jest wyłączona — konta zakłada i usuwa tylko administrator.

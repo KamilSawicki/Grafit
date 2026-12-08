@@ -10,12 +10,25 @@ security:
             entity:
                 class: App\Entity\User
                 property: login
+        oauth_user_provider:
+            entity:
+                class: App\Entity\User
+                property: id
 
     firewalls:
         dev:
             # Ensure dev tools and static assets are always allowed
             pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
             security: false
+        oauth_token:
+            pattern: ^/token$
+            stateless: true
+            security: false
+        mcp:
+            pattern: ^/mcp
+            stateless: true
+            provider: oauth_user_provider
+            oauth2: true
         main:
             lazy: true
             provider: app_user_provider
@@ -47,6 +60,9 @@ security:
         - { path: ^/(api/)?setup(/|$), roles: PUBLIC_ACCESS }
         - { path: ^/print/, roles: PUBLIC_ACCESS }
         - { path: ^/s/, roles: PUBLIC_ACCESS }
+        - { path: ^/\.well-known/, roles: PUBLIC_ACCESS }
+        - { path: ^/mcp, methods: [OPTIONS], roles: PUBLIC_ACCESS }
+        - { path: ^/mcp, roles: ROLE_OAUTH2_MCP }
         - { path: ^/, roles: ROLE_USER }
 
 when@test:

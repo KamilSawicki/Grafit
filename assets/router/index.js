@@ -55,6 +55,11 @@ const router = createRouter({
                     component: () => import('@/views/settings/SettingsAppearanceView.vue'),
                 },
                 {
+                    path: 'services',
+                    name: 'settings-services',
+                    component: () => import('@/views/settings/SettingsServicesView.vue'),
+                },
+                {
                     path: 'users',
                     name: 'settings-users',
                     component: () => import('@/views/settings/SettingsUsersView.vue'),

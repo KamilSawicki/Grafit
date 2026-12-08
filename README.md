@@ -34,9 +34,11 @@ This replaces a development `vendor`; run `composer install` again afterwards to
 
 On every start the container waits for the database (up to a minute) and runs pending Doctrine migrations before starting the server.
 
+AI agents connect to the MCP server at `/mcp` with OAuth: each user registers a service in the settings and enters its client ID and secret in the agent. `APP_SECRET` also encrypts the OAuth refresh tokens and authorization codes, so changing it makes agents ask for access again.
+
 The app is available at <http://localhost:8080>.
 
-All persistent data, including notes and images, is stored in PostgreSQL. `var/share` holds only the application cache that should survive restarts and image updates: generated PDFs of shared notes and rate-limit counters. Losing it is harmless (PDFs are regenerated on the next request), but mount a volume there to keep it. Don't mount the whole `var/`: `var/cache` holds the cache built into the image and must be replaced with each new image. When using a host directory instead of a named volume, add `:U,Z` (e.g. `-v ./data:/app/var/share:U,Z`) so the container user can write to it (`Z` sets the SELinux label).
+All persistent data, including notes and images, is stored in PostgreSQL. `var/share` holds only data that should survive restarts and image updates but is safe to lose: generated PDFs of shared notes, rate-limit counters and the key pair that signs OAuth access tokens for MCP clients. On start the container creates the key pair if it is missing. Losing the directory is harmless (PDFs are regenerated on the next request, MCP clients get new access tokens with their refresh tokens), but mount a volume there to keep it. Don't mount the whole `var/`: `var/cache` holds the cache built into the image and must be replaced with each new image. When using a host directory instead of a named volume, add `:U,Z` (e.g. `-v ./data:/app/var/share:U,Z`) so the container user can write to it (`Z` sets the SELinux label).
 
 ## Run dev mode
 

@@ -1,3 +1,6 @@
+oauth_client:
+    redirect_uri:
+        invalid: '{uri} is not an allowed redirect URI. Use HTTPS, or HTTP on localhost, 127.0.0.1 or [::1].'
 user:
     login:
         taken: This login is already taken.

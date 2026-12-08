@@ -83,6 +83,7 @@ jobs:
               bin/console lint:yaml config translations --parse-tags --env=test
               bin/console doctrine:database:create --if-not-exists --env=test
               bin/console doctrine:migrations:migrate --no-interaction --env=test
+              bin/console league:oauth2-server:generate-keypair --skip-if-exists --env=test
               php bin/phpunit
             '
 

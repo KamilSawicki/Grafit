@@ -11,6 +11,12 @@ note:
         placeholder: "h2 '{' color: … '}'"
     title:
         placeholder: Untitled
+oauth_client:
+    name:
+        label: Name
+        placeholder: e.g. Claude
+    redirect_uris:
+        label: Redirect URIs
 related:
     search:
         placeholder: Search notes…

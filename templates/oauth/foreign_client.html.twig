@@ -1,0 +1,31 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ 'oauth.foreign_client.title'|trans }} · Grafit{% endblock %}
+
+{% block stylesheets %}
+    {{ vite_entry_link_tags('login') }}
+{% endblock %}
+
+{% block javascripts %}
+    {{ vite_entry_script_tags('login') }}
+{% endblock %}
+
+{% block body %}
+    <main class="login">
+        <div class="login__container">
+            <div class="brand">
+                <span class="brand__mark">G</span>
+                <span class="brand__name">Grafit</span>
+            </div>
+
+            <div class="login__card">
+                <div class="login__heading">
+                    <h1 class="login__title">{{ 'oauth.foreign_client.title'|trans }}</h1>
+                    <p class="login__subtitle">{{ 'oauth.foreign_client.message'|trans }}</p>
+                </div>
+
+                <a href="{{ path('app_logout') }}" class="login__submit consent__link">{{ 'oauth.foreign_client.logout'|trans }}</a>
+            </div>
+        </div>
+    </main>
+{% endblock %}

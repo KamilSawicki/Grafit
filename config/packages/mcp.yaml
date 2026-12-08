@@ -1,0 +1,9 @@
+mcp:
+    servers:
+        default:
+            name: Grafit
+            description: Notes of the signed-in Grafit user.
+            registry: 'App\Mcp\'
+            http:
+                path: /mcp
+                allowed_hosts: false

@@ -121,6 +121,22 @@ note_tree:
     empty: No notes
     expand: Expand
     no_matches: No notes match the search.
+oauth:
+    authorize:
+        account: Account
+        approve: Allow
+        deny: Deny
+        expired: The form has expired. Try again.
+        redirect: Redirects to
+        scopes:
+            ai_access: The AI access mode of each note applies, notes with access denied stay hidden.
+            notes: Read your notes through the MCP server.
+        subtitle: The service “{name}” asks for access to your Grafit account.
+        title: Allow access?
+    foreign_client:
+        logout: Sign in to another account
+        message: This service is registered by another user. Only its owner can grant it access.
+        title: Service unavailable
 related:
     add: Add related note
     change_parent: Change parent note
@@ -133,6 +149,43 @@ related:
     remove: Remove link
     remove_parent: Move to top level
     top_level: top level
+services:
+    add: + Add service
+    columns:
+        actions: Actions
+        client_id: Client ID
+        name: Name
+        redirect_uris: Redirect URIs
+    copied: Copied
+    copy: Copy
+    created:
+        client_id: Client ID
+        close: Done
+        message: Enter the client ID and the client secret in the agent's connector settings, together with the MCP server address. Copy the secret now, it is stored only as a hash and will not be shown again.
+        secret: Client secret
+        title: Service registered
+    delete:
+        button: Delete
+        confirm: Delete service
+        message: The service “{name}” will be deleted and every token issued to it stops working.
+        title: Delete service?
+    edit: Edit
+    empty: No services yet. Register an AI agent to let it read your notes through MCP.
+    form:
+        cancel: Cancel
+        errors:
+            required: Fill in the name and at least one redirect URI.
+            save_failed: The service could not be saved. Try again.
+        redirect_uris_hint: One URI per line, prefilled with the addresses of Claude and agents running on your computer. HTTPS, or HTTP on localhost, 127.0.0.1 or [::1] (for 127.0.0.1 and [::1] any port is accepted).
+        save: Save
+        title_edit: Edit service
+        title_new: New service
+    revoke:
+        button: Revoke access
+        confirm: Revoke access
+        message: Every token issued to “{name}” stops working. The service stays registered and can ask for access again.
+        title: Revoke access?
+    server_url: MCP server address
 session:
     expired:
         message: Your session has ended, for example after a long break, signing out or a password change. Sign in again to continue.
@@ -167,6 +220,10 @@ settings:
     sections:
         account: Your account
         admin: Administration
+    services:
+        description: AI agents (e.g. Claude or an IDE) that connect to your notes through MCP. Each service gets a client ID and a client secret to enter in the agent; access is granted with OAuth, so the agent never sees your password.
+        nav_description: '{count, plural, one {# service} other {# services}}'
+        title: Services
     title: Settings
     users:
         description: Registration is disabled — only an administrator creates and deletes accounts.

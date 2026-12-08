@@ -20,6 +20,7 @@ until php bin/console dbal:run-sql --quiet 'SELECT 1' >/dev/null 2>&1; do
 done
 
 php bin/console doctrine:migrations:migrate --no-interaction --allow-no-migration --all-or-nothing
+php bin/console league:oauth2-server:generate-keypair --skip-if-exists --quiet
 
 # shellcheck disable=SC2086 # PHP_FPM_ARGS celowo dzielone na słowa
 php-fpm ${PHP_FPM_ARGS:-} &

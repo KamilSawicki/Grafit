@@ -1,0 +1,192 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Tests\Security;
+
+use App\Entity\User;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+
+final class McpServerTest extends WebTestCase
+{
+    use OAuthFlowTrait;
+
+    private const array LOGINS = ['mcp-owner', 'mcp-other'];
+
+    private EntityManagerInterface $em;
+    private ?string $accessToken = null;
+    private ?string $sessionId = null;
+
+    protected function setUp(): void
+    {
+        $this->browser = static::createClient();
+        $this->em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->purge();
+    }
+
+    protected function tearDown(): void
+    {
+        $this->purge();
+        parent::tearDown();
+    }
+
+    public function testRequiresAccessToken(): void
+    {
+        $this->browser->request('POST', '/mcp', [], [], ['CONTENT_TYPE' => 'application/json'], '{}');
+        self::assertResponseStatusCodeSame(401);
+        self::assertResponseHeaderSame('WWW-Authenticate', 'Bearer resource_metadata="http://localhost/.well-known/oauth-protected-resource/mcp"');
+
+        $this->call('tools/list', token: 'invalid');
+        self::assertResponseStatusCodeSame(401);
+        self::assertResponseHeaderSame('WWW-Authenticate', 'Bearer resource_metadata="http://localhost/.well-known/oauth-protected-resource/mcp"');
+    }
+
+    public function testSessionLoginDoesNotGrantAccess(): void
+    {
+        $this->createUser('mcp-owner', 'secret');
+        $this->browser->request('GET', '/login');
+        $this->browser->submitForm('Sign in', ['_username' => 'mcp-owner', '_password' => 'secret']);
+        $this->browser->request('GET', '/api/me');
+        self::assertResponseIsSuccessful();
+
+        $this->browser->request('POST', '/mcp', [], [], ['CONTENT_TYPE' => 'application/json'], '{}');
+
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    public function testListsToolsAfterHandshake(): void
+    {
+        $this->connect($this->createUser('mcp-owner'));
+
+        $tools = $this->call('tools/list')['result']['tools'];
+
+        self::assertSame(['list_notes', 'read_note', 'search_notes'], $this->sorted(array_column($tools, 'name')));
+        foreach ($tools as $tool) {
+            self::assertTrue($tool['annotations']['readOnlyHint']);
+        }
+    }
+
+    public function testToolsShowOnlyNotesAvailableToAi(): void
+    {
+        $owner = $this->createUser('mcp-owner');
+        $this->browser->loginUser($owner);
+        $parent = $this->createNote('Projects', "Plan\n\nPassword: #[hidden](s3cr3t)(router password)");
+        $this->createNote('Read only', 'Visible but read-only', parentId: $parent, aiAccess: 'read');
+        $this->createNote('Diary', 'Private thoughts about the plan', aiAccess: 'deny');
+        $this->browser->loginUser($this->createUser('mcp-other'));
+        $this->createNote('Foreign', 'Another plan');
+
+        $this->connect($owner);
+
+        self::assertSame([
+            ['key' => 'N-1', 'title' => 'Projects', 'parent' => null, 'access' => 'full'],
+            ['key' => 'N-2', 'title' => 'Read only', 'parent' => 'N-1', 'access' => 'read'],
+        ], $this->tool('list_notes')['notes']);
+
+        $note = $this->tool('read_note', ['key' => 'N-1']);
+        self::assertSame("Plan\n\nPassword: #[hidden]()(router password)", $note['content']);
+        self::assertSame(['N-2'], $note['children']);
+        self::assertStringNotContainsString('s3cr3t', json_encode($this->call('tools/call', ['name' => 'read_note', 'arguments' => ['key' => 'N-1']])));
+
+        self::assertSame(['N-1'], array_column($this->tool('search_notes', ['query' => 'PLAN'])['notes'], 'key'));
+        self::assertSame([], $this->tool('search_notes', ['query' => 's3cr3t'])['notes']);
+
+        foreach (['N-3', 'N-99'] as $key) {
+            $result = $this->call('tools/call', ['name' => 'read_note', 'arguments' => ['key' => $key]])['result'];
+            self::assertTrue($result['isError']);
+            self::assertSame("Note $key does not exist or is not available to the AI agent.", $result['content'][0]['text']);
+        }
+    }
+
+    public function testRevokedAccessTokenIsRejected(): void
+    {
+        $user = $this->createUser('mcp-owner');
+        $client = $this->connect($user);
+
+        $this->browser->loginUser($user);
+        $this->browser->jsonRequest('POST', "/api/oauth-client/$client/revoke");
+        self::assertResponseStatusCodeSame(204);
+        $this->browser->getCookieJar()->clear();
+
+        $this->call('tools/list');
+        self::assertResponseStatusCodeSame(401);
+    }
+
+    private function connect(User $user): string
+    {
+        [$client, $secret] = $this->registerClient($user);
+        $this->accessToken = $this->obtainTokens($user, $client, $secret)['access_token'];
+        $this->browser->getCookieJar()->clear();
+
+        $this->call('initialize', ['protocolVersion' => '2025-06-18', 'capabilities' => new \stdClass(), 'clientInfo' => ['name' => 'test', 'version' => '1.0']]);
+        self::assertResponseIsSuccessful();
+        $this->sessionId = $this->browser->getResponse()->headers->get('Mcp-Session-Id');
+        $this->call('notifications/initialized');
+
+        return $client;
+    }
+
+    /**
+     * @param array<string, mixed> $arguments
+     *
+     * @return array<string, mixed>
+     */
+    private function tool(string $name, array $arguments = []): array
+    {
+        $result = $this->call('tools/call', ['name' => $name, 'arguments' => (object) $arguments])['result'];
+        self::assertFalse($result['isError'] ?? false, json_encode($result));
+
+        return json_decode($result['content'][0]['text'], true);
+    }
+
+    /**
+     * @param array<string, mixed>|null $params
+     *
+     * @return array<string, mixed>
+     */
+    private function call(string $method, ?array $params = null, ?string $token = null): array
+    {
+        $message = ['jsonrpc' => '2.0', 'method' => $method];
+        if (!str_starts_with($method, 'notifications/')) {
+            $message['id'] = random_int(1, 1_000_000);
+        }
+        if ($params !== null) {
+            $message['params'] = $params;
+        }
+
+        $this->browser->request('POST', '/mcp', [], [], array_filter([
+            'HTTP_AUTHORIZATION' => 'Bearer '.($token ?? $this->accessToken),
+            'HTTP_MCP_SESSION_ID' => $this->sessionId,
+            'CONTENT_TYPE' => 'application/json',
+            'HTTP_ACCEPT' => 'application/json, text/event-stream',
+        ]), json_encode($message));
+
+        return json_decode((string) $this->browser->getResponse()->getContent(), true) ?? [];
+    }
+
+    private function createNote(string $title, string $content, ?int $parentId = null, string $aiAccess = 'full'): int
+    {
+        $this->browser->jsonRequest('POST', '/api/note/create', ['title' => $title, 'content' => $content, 'parentId' => $parentId === null ? null : (string) $parentId, 'aiAccess' => $aiAccess]);
+        self::assertResponseStatusCodeSame(201);
+
+        return json_decode((string) $this->browser->getResponse()->getContent(), true)['note'];
+    }
+
+    /**
+     * @param list<string> $values
+     *
+     * @return list<string>
+     */
+    private function sorted(array $values): array
+    {
+        sort($values);
+
+        return $values;
+    }
+
+    private function purge(): void
+    {
+        $this->em->createQuery('DELETE FROM '.User::class.' u WHERE u.login IN (:logins)')->setParameter('logins', self::LOGINS)->execute();
+    }
+}
