@@ -10,6 +10,7 @@ use App\Entity\User;
 use App\Enum\AiAccess;
 use App\Service\Anonymizer;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\OptimisticLockException;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
 use Mcp\Exception\ToolCallException;
@@ -88,6 +89,7 @@ final class NoteTools
                 array_filter($note->related->toArray(), $this->isVisible(...)),
             )),
             'updatedAt' => $note->updatedAt->format(\DATE_ATOM),
+            'version' => $note->version,
             'content' => $anonymized->content,
             'hidden' => (object) $anonymized->hidden,
         ];
@@ -96,7 +98,7 @@ final class NoteTools
     /**
      * @return array<string, mixed>
      */
-    #[McpTool(name: 'update_note', title: 'Update note', description: 'Replaces the title and/or the whole Markdown content of a note with access mode "full". Send the content in the form read_note returned it: each placeholder of sensitive data left in place keeps its value, a removed placeholder deletes that value. New sensitive data can be written as #[hidden](value)(description). Every call saves a new version of the note. Returns the note as read_note does.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
+    #[McpTool(name: 'update_note', title: 'Update note', description: 'Replaces the title and/or the whole Markdown content of a note with access mode "full". Send the content in the form read_note returned it: each placeholder of sensitive data left in place keeps its value, a removed placeholder deletes that value. New sensitive data can be written as #[hidden](value)(description). Every call saves a new version of the note. Pass the version read_note returned so that the update is refused if the note was changed in the meantime. Returns the note as read_note does.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
     public function updateNote(
         #[Schema(description: 'Note key, e.g. N-12.', pattern: '^N-[0-9]+$')]
         string $key,
@@ -104,6 +106,8 @@ final class NoteTools
         ?string $title = null,
         #[Schema(description: 'New Markdown content replacing the whole note; omit to keep the current one.')]
         ?string $content = null,
+        #[Schema(description: 'Note version returned by read_note; the update is refused if the note has changed since. Omit to update without checking.', minimum: 1)]
+        ?int $version = null,
     ): array {
         $note = $this->findVisible($key) ?? throw new ToolCallException(\sprintf('Note %s does not exist or is not available to the AI agent.', $key));
 
@@ -112,6 +116,9 @@ final class NoteTools
         }
         if ($title === null && $content === null) {
             throw new ToolCallException('Provide a new title, new content or both.');
+        }
+        if ($version !== null && $version !== $note->version) {
+            throw $this->conflict($key);
         }
         if ($title !== null) {
             $title = trim($title);
@@ -132,7 +139,11 @@ final class NoteTools
         $revision->css = $note->css;
         $this->em->persist($revision);
 
-        $this->em->flush();
+        try {
+            $this->em->flush();
+        } catch (OptimisticLockException) {
+            throw $this->conflict($key);
+        }
 
         return $this->readNote($key);
     }
@@ -183,6 +194,11 @@ final class NoteTools
         $snippet = mb_substr($content, $start, 2 * self::SNIPPET_RADIUS);
 
         return ($start > 0 ? '…' : '').trim($snippet).($start + 2 * self::SNIPPET_RADIUS < mb_strlen($content) ? '…' : '');
+    }
+
+    private function conflict(string $key): ToolCallException
+    {
+        return new ToolCallException(\sprintf('Note %s has been changed in the meantime. Read it again and repeat the update.', $key));
     }
 
     private function user(): User

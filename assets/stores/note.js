@@ -14,8 +14,11 @@ export const useNoteStore = defineStore('note', () => {
     const autosaveStatus = ref(null);
     const autosavedAt = ref(null);
     const isExporting = ref(false);
+    const remoteChange = ref(null);
     let autosaveTimer = null;
     let autosaveRequest = null;
+    let pendingWrites = 0;
+    let base = null;
 
     const relatedNotes = computed(() =>
         (note.value?.relatedIds ?? []).map((id) => notesStore.find(id)).filter(Boolean),
@@ -41,34 +44,131 @@ export const useNoteStore = defineStore('note', () => {
 
         cancelAutosave();
         viewedVersionId.value = null;
+        remoteChange.value = null;
+        apply(id, data);
+    }
+
+    function apply(id, data) {
+        notesStore.rename(id, data.title);
+        notesStore.setAiAccess(id, data.aiAccess);
         note.value = {
             id,
+            version: data.version,
             content: data.content,
             css: data.css,
             relatedIds: data.relatedIds,
             versions: data.versions,
         };
+        base = serverState(data);
         savedSnapshot.value = data.autosave ? null : snapshot();
     }
 
+    function serverState({ title, aiAccess, content, css }) {
+        return { title, aiAccess, content, css };
+    }
+
+    function sameState(a, b) {
+        return JSON.stringify(a) === JSON.stringify(b);
+    }
+
+    async function write(request) {
+        pendingWrites++;
+
+        try {
+            return await request();
+        } finally {
+            pendingWrites--;
+        }
+    }
+
     async function save() {
-        const { id, content, css } = note.value;
+        const { id, version, content, css } = note.value;
         const saved = snapshot();
+        const payload = { title: notesStore.find(id)?.title, aiAccess: notesStore.find(id)?.aiAccess, content, css };
 
         cancelAutosave();
         await autosaveRequest?.catch(() => {});
 
-        await api.put(`/note/${id}/edit`, {
-            title: notesStore.find(id)?.title,
-            aiAccess: notesStore.find(id)?.aiAccess,
-            content,
-            css,
-        });
+        try {
+            const { data } = await write(() => api.put(`/note/${id}/edit`, { ...payload, version }));
+
+            if (note.value?.id !== id) {
+                return false;
+            }
+            note.value.version = data.version;
+            base = serverState(payload);
+        } catch (error) {
+            if (error.response?.status === 409) {
+                return (await showRemoteChange(id, true)) && save();
+            }
+            throw error;
+        }
         savedSnapshot.value = saved;
         autosaveStatus.value = null;
 
         const { data } = await api.get(`/note/${id}`);
-        note.value.versions = data.versions;
+        if (note.value?.id === id) {
+            note.value.versions = data.versions;
+        }
+
+        return true;
+    }
+
+    async function sync() {
+        const id = note.value?.id ?? null;
+        const dirty = id !== null && isDirty.value;
+
+        await notesStore.refresh(dirty ? id : null);
+
+        if (id === null || note.value?.id !== id || pendingWrites > 0 || remoteChange.value?.conflict) {
+            return;
+        }
+        if (notesStore.find(id)?.version > note.value.version) {
+            await showRemoteChange(id, dirty);
+        }
+    }
+
+    async function showRemoteChange(id, dirty) {
+        const edited = [note.value.content, note.value.css];
+        const { data } = await api.get(`/note/${id}`);
+
+        if (note.value?.id !== id || pendingWrites > 0 || data.version <= note.value.version) {
+            return false;
+        }
+        if (sameState(serverState(data), base)) {
+            note.value.version = data.version;
+
+            return true;
+        }
+
+        const change = { authorName: data.updatedBy, updatedAt: data.updatedAt };
+
+        if (dirty || !sameState(edited, [note.value.content, note.value.css])) {
+            cancelAutosave();
+            remoteChange.value = { ...change, conflict: true, data };
+        } else {
+            apply(id, data);
+            remoteChange.value = { ...change, conflict: false };
+        }
+
+        return false;
+    }
+
+    function acceptRemoteChange() {
+        const { data } = remoteChange.value;
+
+        remoteChange.value = null;
+        apply(note.value.id, data);
+    }
+
+    async function keepLocalChanges() {
+        note.value.version = remoteChange.value.data.version;
+        remoteChange.value = null;
+        await save();
+    }
+
+    function dismissRemoteChange() {
+        remoteChange.value = null;
     }
 
     async function uploadAttachment(file) {
@@ -80,8 +180,8 @@ export const useNoteStore = defineStore('note', () => {
     }
 
     async function exportPdf({ anonymous }) {
-        if (isDirty.value) {
-            await save();
+        if (isDirty.value && !(await save())) {
+            return;
         }
 
         isExporting.value = true;
@@ -120,24 +220,34 @@ export const useNoteStore = defineStore('note', () => {
     }
 
     async function autosave() {
-        if (!isDirty.value) {
+        if (!isDirty.value || remoteChange.value?.conflict) {
             return;
         }
 
-        const { id, content } = note.value;
+        const { id, version, content } = note.value;
 
         autosaveStatus.value = 'saving';
-        autosaveRequest = api.put(`/note/${id}/autosave`, { content });
+        autosaveRequest = write(() => api.put(`/note/${id}/autosave`, { content, version }));
 
         try {
-            await autosaveRequest;
+            const { data } = await autosaveRequest;
 
             if (note.value?.id === id) {
+                note.value.version = data.version;
+                base = { ...base, content };
                 autosaveStatus.value = 'saved';
                 autosavedAt.value = new Date().toISOString();
             }
-        } catch {
-            if (note.value?.id === id) {
+        } catch (error) {
+            if (note.value?.id !== id) {
+                return;
+            }
+            if (error.response?.status === 409) {
+                autosaveStatus.value = null;
+                if (await showRemoteChange(id, true)) {
+                    await autosave();
+                }
+            } else {
                 autosaveStatus.value = 'error';
             }
         }
@@ -148,12 +258,18 @@ export const useNoteStore = defineStore('note', () => {
         note.value = null;
         savedSnapshot.value = null;
         viewedVersionId.value = null;
+        remoteChange.value = null;
+        base = null;
     }
 
     function updateContent(content) {
         note.value.content = content;
         clearTimeout(autosaveTimer);
         autosaveTimer = setTimeout(autosave, AUTOSAVE_DELAY);
+
+        if (remoteChange.value && !remoteChange.value.conflict) {
+            remoteChange.value = null;
+        }
     }
 
     function updateCss(css) {
@@ -204,10 +320,15 @@ export const useNoteStore = defineStore('note', () => {
         relatedNotes,
         viewedVersion,
         isDirty,
+        remoteChange,
         autosaveStatus,
         autosavedAt,
         load,
         save,
+        sync,
+        acceptRemoteChange,
+        keepLocalChanges,
+        dismissRemoteChange,
         isExporting,
         uploadAttachment,
         exportPdf,

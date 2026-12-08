@@ -91,6 +91,13 @@ note:
         preview: Preview
         split: Split
     not_found: This note does not exist.
+    remote_change:
+        close: Close
+        conflict: 'This note was changed on {date} by {author} while you had unsaved changes.'
+        keep_local: Keep my changes
+        load_remote: Load the new version
+        reloaded: 'This note was changed on {date} by {author}. The new version has been loaded.'
+        someone: an unknown author
     save: Save
     save_shortcut: Save (Ctrl+S)
     title_label: Note title

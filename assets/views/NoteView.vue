@@ -6,6 +6,7 @@ import NoteFooter from '@/components/notes/NoteFooter.vue';
 import NoteHeader from '@/components/notes/NoteHeader.vue';
 import NotePreview from '@/components/notes/NotePreview.vue';
 import NoteToolbar from '@/components/notes/NoteToolbar.vue';
+import RemoteChangeBanner from '@/components/notes/RemoteChangeBanner.vue';
 import VersionBanner from '@/components/notes/VersionBanner.vue';
 import SegmentedControl from '@/components/ui/SegmentedControl.vue';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
@@ -97,6 +98,7 @@ onUnmounted(() => {
             </template>
         </NoteToolbar>
 
+        <RemoteChangeBanner v-if="noteStore.remoteChange" />
         <VersionBanner v-if="viewedVersion" />
 
         <div class="note-view__panes">

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Dto\Api;
 
+use App\Enum\AiAccess;
+
 readonly class NoteDetails
 {
     /**
@@ -12,6 +14,11 @@ readonly class NoteDetails
      */
     public function __construct(
         public string $id,
+        public string $title,
+        public AiAccess $aiAccess,
+        public int $version,
+        public \DateTimeImmutable $updatedAt,
+        public ?string $updatedBy,
         public string $content,
         public string $css,
         public bool $autosave,

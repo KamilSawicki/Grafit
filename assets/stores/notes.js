@@ -29,10 +29,28 @@ export const useNotesStore = defineStore('notes', () => {
     const notesById = computed(() => new Map(notes.value.map((note) => [note.id, note])));
     const notesByNumber = computed(() => new Map(notes.value.map((note) => [note.number, note])));
 
-    async function load() {
-        const { data } = await api.get('/note');
+    let etag = null;
 
-        notes.value = data;
+    async function load() {
+        const response = await api.get('/note');
+
+        notes.value = response.data;
+        etag = response.headers.etag ?? null;
+    }
+
+    async function refresh(keepLocalId = null) {
+        const response = await api.get('/note');
+
+        if (response.headers.etag && response.headers.etag === etag) {
+            return;
+        }
+
+        const local = find(keepLocalId);
+
+        notes.value = response.data.map((note) =>
+            note.id === local?.id ? { ...note, title: local.title, aiAccess: local.aiAccess } : note,
+        );
+        etag = local ? null : (response.headers.etag ?? null);
     }
 
     function childrenOf(parentId) {
@@ -89,7 +107,14 @@ export const useNotesStore = defineStore('notes', () => {
 
     async function create(title) {
         const { data } = await api.post('/note/create', { title, content: '' });
-        const note = { id: String(data.note), number: data.number, title, parentId: null, aiAccess: AiAccess.FULL };
+        const note = {
+            id: String(data.note),
+            number: data.number,
+            title,
+            parentId: null,
+            aiAccess: AiAccess.FULL,
+            version: data.version,
+        };
 
         notes.value.push(note);
 
@@ -130,6 +155,7 @@ export const useNotesStore = defineStore('notes', () => {
         notes,
         selectedId,
         load,
+        refresh,
         childrenOf,
         find,
         findByNumber,

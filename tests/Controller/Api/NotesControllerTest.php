@@ -72,9 +72,59 @@ final class NotesControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame([
-            ['id' => (string) $parentId, 'number' => 1, 'title' => 'Parent', 'parentId' => null, 'aiAccess' => 'full'],
-            ['id' => (string) $childId, 'number' => 2, 'title' => 'Child', 'parentId' => (string) $parentId, 'aiAccess' => 'full'],
+            ['id' => (string) $parentId, 'number' => 1, 'title' => 'Parent', 'parentId' => null, 'aiAccess' => 'full', 'version' => 1],
+            ['id' => (string) $childId, 'number' => 2, 'title' => 'Child', 'parentId' => (string) $parentId, 'aiAccess' => 'full', 'version' => 1],
         ], json_decode((string) $client->getResponse()->getContent(), true));
+    }
+
+    public function testListIsRevalidatedWithEtag(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->purge($em);
+        $client->loginUser($this->createUser($em, 'notes-test'));
+        $id = $this->createNote($client, 'Plan');
+
+        $client->jsonRequest('GET', '/api/note');
+        $etag = $client->getResponse()->getEtag();
+        self::assertNotNull($etag);
+        self::assertTrue($client->getResponse()->headers->hasCacheControlDirective('no-cache'));
+
+        $client->request('GET', '/api/note', server: ['HTTP_IF_NONE_MATCH' => $etag]);
+        self::assertResponseStatusCodeSame(304);
+
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Renamed', 'content' => '']);
+        $client->request('GET', '/api/note', server: ['HTTP_IF_NONE_MATCH' => $etag]);
+        self::assertResponseIsSuccessful();
+        self::assertSame([['Renamed', 2]], array_map(static fn (array $note) => [$note['title'], $note['version']], json_decode((string) $client->getResponse()->getContent(), true)));
+    }
+
+    public function testSavesBasedOnStaleVersionAreRejected(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->purge($em);
+        $client->loginUser($this->createUser($em, 'notes-test'));
+        $id = $this->createNote($client, 'Plan', content: 'First');
+        self::assertSame(1, json_decode((string) $client->getResponse()->getContent(), true)['version']);
+
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Plan', 'content' => 'Second', 'version' => 1]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(2, json_decode((string) $client->getResponse()->getContent(), true)['version']);
+
+        $client->jsonRequest('PUT', "/api/note/$id/autosave", ['content' => 'Stale draft', 'version' => 1]);
+        self::assertResponseStatusCodeSame(409);
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Plan', 'content' => 'Stale', 'version' => 1]);
+        self::assertResponseStatusCodeSame(409);
+
+        $client->jsonRequest('PUT', "/api/note/$id/autosave", ['content' => 'Draft', 'version' => 2]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(3, json_decode((string) $client->getResponse()->getContent(), true)['version']);
+
+        $em->clear();
+        $note = $em->find(Note::class, $id);
+        self::assertSame('Draft', $note->content);
+        self::assertSame(2, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
     }
 
     public function testNumbersAreCountedPerUserAndNeverReused(): void
@@ -119,6 +169,11 @@ final class NotesControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         $note = json_decode((string) $client->getResponse()->getContent(), true);
         self::assertSame((string) $id, $note['id']);
+        self::assertSame('Title', $note['title']);
+        self::assertSame('full', $note['aiAccess']);
+        self::assertSame(2, $note['version']);
+        self::assertSame('Name of notes-test', $note['updatedBy']);
+        self::assertNotFalse(\DateTimeImmutable::createFromFormat(\DATE_RFC3339, $note['updatedAt']));
         self::assertSame('Second', $note['content']);
         self::assertSame('p {}', $note['css']);
         self::assertSame(['Second', 'First'], array_column($note['versions'], 'content'));

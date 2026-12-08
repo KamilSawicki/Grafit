@@ -5,6 +5,7 @@ import SidePanel from '@/components/layout/SidePanel.vue';
 import NoteCssPanel from '@/components/notes/panel/NoteCssPanel.vue';
 import NoteVersionsPanel from '@/components/notes/panel/NoteVersionsPanel.vue';
 import RelatedNotesPanel from '@/components/notes/panel/RelatedNotesPanel.vue';
+import { useNotesSync } from '@/composables/useNotesSync';
 import { useLayoutStore } from '@/stores/layout';
 import { useNoteStore } from '@/stores/note';
 import { t } from '@/i18n';
@@ -18,6 +19,8 @@ const sidePanelTabs = [
     { key: 'versions', label: t('side_panel.tabs.versions') },
 ];
 const activeSidePanelTab = ref('related');
+
+useNotesSync();
 </script>
 
 <template>

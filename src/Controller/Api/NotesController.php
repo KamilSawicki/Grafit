@@ -6,6 +6,7 @@ namespace App\Controller\Api;
 
 use App\Dto\Api\AutosaveNotePayload;
 use App\Dto\Api\CreateNotePayload;
+use App\Dto\Api\EditNotePayload;
 use App\Dto\Api\MoveNotePayload;
 use App\Dto\Api\NoteDetails;
 use App\Dto\Api\NoteListItem;
@@ -16,10 +17,12 @@ use App\Entity\NoteRevision;
 use App\Entity\OAuthClient;
 use App\Entity\User;
 use App\Service\NotePdfExporter;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\ResponseHeaderBag;
 use Symfony\Component\HttpKernel\Attribute\MapQueryParameter;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
@@ -37,20 +40,27 @@ class NotesController extends AbstractController
     ) {}
 
     #[Route('', methods: ['GET'])]
-    public function list(): JsonResponse
+    public function list(Request $request): JsonResponse
     {
         $notes = $this->em->getRepository(Note::class)->findBy(['user' => $this->getUser()], ['id' => 'ASC']);
 
-        return $this->json(array_map(
+        $response = $this->json(array_map(
             fn (Note $note) => new NoteListItem(
                 (string) $note->id,
                 $note->number,
                 $note->title,
                 $note->parent ? (string) $note->parent->id : null,
                 $note->aiAccess,
+                $note->version,
             ),
             $notes,
         ));
+        $response->setEtag(md5((string) $response->getContent()));
+        $response->headers->addCacheControlDirective('no-cache');
+        $response->setPrivate();
+        $response->isNotModified($request);
+
+        return $response;
     }
 
     #[Route('/{id}', requirements: ['id' => '\d+'], methods: ['GET'])]
@@ -59,16 +69,15 @@ class NotesController extends AbstractController
         $this->denyUnlessOwner($note);
 
         $revisions = $this->em->getRepository(NoteRevision::class)->findBy(['note' => $note], ['id' => 'DESC']);
-        $names = [];
-        foreach ($this->em->getRepository(User::class)->findBy(['login' => array_column($revisions, 'createdBy')]) as $user) {
-            $names[$user->getLogin()] = $user->getName();
-        }
-        foreach ($this->em->getRepository(OAuthClient::class)->findBy(['identifier' => array_column($revisions, 'createdBy'), 'user' => $note->user]) as $client) {
-            $names[$client->getIdentifier()] ??= $client->getName();
-        }
+        $names = $this->authorNames($note, [...array_column($revisions, 'createdBy'), $note->updatedBy]);
 
         return $this->json(new NoteDetails(
             (string) $note->id,
+            $note->title,
+            $note->aiAccess,
+            $note->version,
+            $note->updatedAt,
+            $note->updatedBy === null ? null : (string) ($names[$note->updatedBy] ?? $note->updatedBy),
             $note->content,
             $note->css,
             $note->autosave,
@@ -101,13 +110,14 @@ class NotesController extends AbstractController
         $this->addRevision($note);
         $this->em->flush();
 
-        return $this->json(['note' => $note->id, 'number' => $note->number], 201);
+        return $this->json(['note' => $note->id, 'number' => $note->number, 'version' => $note->version], 201);
     }
 
     #[Route('/{id}/edit', requirements: ['id' => '\d+'], methods: ['PUT'])]
-    public function edit(Note $note, #[MapRequestPayload] CreateNotePayload $payload): JsonResponse
+    public function edit(Note $note, #[MapRequestPayload] EditNotePayload $payload): JsonResponse
     {
         $this->denyUnlessOwner($note);
+        $this->lockVersion($note, $payload->version);
 
         $note->title = $payload->title;
         $note->content = $payload->content;
@@ -123,19 +133,20 @@ class NotesController extends AbstractController
 
         $this->em->flush();
 
-        return $this->json(['note' => $note->id]);
+        return $this->json(['note' => $note->id, 'version' => $note->version]);
     }
 
     #[Route('/{id}/autosave', requirements: ['id' => '\d+'], methods: ['PUT'])]
     public function autosave(Note $note, #[MapRequestPayload] AutosaveNotePayload $payload): JsonResponse
     {
         $this->denyUnlessOwner($note);
+        $this->lockVersion($note, $payload->version);
 
         $note->content = $payload->content;
         $note->autosave = true;
         $this->em->flush();
 
-        return $this->json(['note' => $note->id]);
+        return $this->json(['note' => $note->id, 'version' => $note->version]);
     }
 
     #[Route('/{id}/move', requirements: ['id' => '\d+'], methods: ['PUT'])]
@@ -242,6 +253,32 @@ class NotesController extends AbstractController
         if ($note->user !== $this->getUser()) {
             throw $this->createNotFoundException();
         }
+    }
+
+    private function lockVersion(Note $note, ?int $version): void
+    {
+        if ($version !== null) {
+            $this->em->lock($note, LockMode::OPTIMISTIC, $version);
+        }
+    }
+
+    /**
+     * @param list<?string> $identifiers logins of users or identifiers of the owner's OAuth clients
+     *
+     * @return array<string, string> display names keyed by identifier
+     */
+    private function authorNames(Note $note, array $identifiers): array
+    {
+        $identifiers = array_values(array_unique(array_filter($identifiers, static fn (?string $identifier) => $identifier !== null)));
+        $names = [];
+        foreach ($this->em->getRepository(User::class)->findBy(['login' => $identifiers]) as $user) {
+            $names[$user->getLogin()] = $user->getName();
+        }
+        foreach ($this->em->getRepository(OAuthClient::class)->findBy(['identifier' => $identifiers, 'user' => $note->user]) as $client) {
+            $names[$client->getIdentifier()] ??= $client->getName();
+        }
+
+        return $names;
     }
 
     private function addRevision(Note $note): void

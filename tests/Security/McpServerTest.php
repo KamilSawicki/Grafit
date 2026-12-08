@@ -115,8 +115,14 @@ final class McpServerTest extends WebTestCase
 
         $read = $this->tool('read_note', ['key' => 'N-1']);
         [$password, $pin] = array_keys($read['hidden']);
+        self::assertSame(1, $read['version']);
 
-        $updated = $this->tool('update_note', ['key' => 'N-1', 'title' => '  Home router ', 'content' => "# Router\n\nPassword: $password\nWi-Fi: #[hidden](wifi-pass)(Wi-Fi password)"]);
+        $updated = $this->tool('update_note', ['key' => 'N-1', 'title' => '  Home router ', 'content' => "# Router\n\nPassword: $password\nWi-Fi: #[hidden](wifi-pass)(Wi-Fi password)", 'version' => 1]);
+        self::assertSame(2, $updated['version']);
+
+        $stale = $this->call('tools/call', ['name' => 'update_note', 'arguments' => ['key' => 'N-1', 'content' => 'Stale', 'version' => 1]])['result'];
+        self::assertTrue($stale['isError']);
+        self::assertSame('Note N-1 has been changed in the meantime. Read it again and repeat the update.', $stale['content'][0]['text']);
 
         self::assertSame('Home router', $updated['title']);
         self::assertSame(['router password', 'Wi-Fi password'], array_values($updated['hidden']));

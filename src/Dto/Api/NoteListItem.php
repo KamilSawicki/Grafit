@@ -14,5 +14,6 @@ readonly class NoteListItem
         public string $title,
         public ?string $parentId,
         public AiAccess $aiAccess,
+        public int $version,
     ) {}
 }

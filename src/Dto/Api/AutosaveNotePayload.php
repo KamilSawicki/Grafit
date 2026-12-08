@@ -8,5 +8,6 @@ readonly class AutosaveNotePayload
 {
     public function __construct(
         public string $content,
+        public ?int $version = null,
     ) {}
 }

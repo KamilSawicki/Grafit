@@ -91,6 +91,13 @@ note:
         preview: Podgląd
         split: Podział
     not_found: Ta notatka nie istnieje.
+    remote_change:
+        close: Zamknij
+        conflict: 'Notatkę zmieniono {date} ({author}), a masz niezapisane zmiany.'
+        keep_local: Zachowaj moje zmiany
+        load_remote: Wczytaj nową wersję
+        reloaded: 'Notatkę zmieniono {date} ({author}). Wczytano nową wersję.'
+        someone: nieznany autor
     save: Zapisz
     save_shortcut: Zapisz (Ctrl+S)
     title_label: Tytuł notatki

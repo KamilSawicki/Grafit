@@ -66,6 +66,10 @@ class Note implements AuditableInterface, TimestamptableInterface, UserFkInterfa
     #[ORM\Column(enumType: AiAccess::class, options: ['default' => 'full'])]
     public AiAccess $aiAccess = AiAccess::Full;
 
+    #[ORM\Version]
+    #[ORM\Column(type: Types::INTEGER, options: ['default' => 1])]
+    public int $version = 1;
+
     public function __construct()
     {
         $this->subs = new ArrayCollection();
