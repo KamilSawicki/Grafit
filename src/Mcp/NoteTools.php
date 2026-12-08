@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp;
 
 use App\Entity\Note;
+use App\Entity\NoteRevision;
 use App\Entity\User;
 use App\Enum\AiAccess;
 use App\Service\Anonymizer;
@@ -90,6 +91,50 @@ final class NoteTools
             'content' => $anonymized->content,
             'hidden' => (object) $anonymized->hidden,
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    #[McpTool(name: 'update_note', title: 'Update note', description: 'Replaces the title and/or the whole Markdown content of a note with access mode "full". Send the content in the form read_note returned it: each placeholder of sensitive data left in place keeps its value, a removed placeholder deletes that value. New sensitive data can be written as #[hidden](value)(description). Every call saves a new version of the note. Returns the note as read_note does.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
+    public function updateNote(
+        #[Schema(description: 'Note key, e.g. N-12.', pattern: '^N-[0-9]+$')]
+        string $key,
+        #[Schema(description: 'New title; omit to keep the current one.', minLength: 1, maxLength: 255)]
+        ?string $title = null,
+        #[Schema(description: 'New Markdown content replacing the whole note; omit to keep the current one.')]
+        ?string $content = null,
+    ): array {
+        $note = $this->findVisible($key) ?? throw new ToolCallException(\sprintf('Note %s does not exist or is not available to the AI agent.', $key));
+
+        if ($note->aiAccess !== AiAccess::Full) {
+            throw new ToolCallException(\sprintf('Note %s is read-only for the AI agent.', $key));
+        }
+        if ($title === null && $content === null) {
+            throw new ToolCallException('Provide a new title, new content or both.');
+        }
+        if ($title !== null) {
+            $title = trim($title);
+            if ($title === '' || mb_strlen($title) > 255) {
+                throw new ToolCallException('The title must have between 1 and 255 characters.');
+            }
+            $note->title = $title;
+        }
+        if ($content !== null) {
+            $note->content = $this->anonymizer->deanonymize($content, $note->content);
+            $note->autosave = false;
+        }
+
+        $note->hash = $note->contentHash();
+        $revision = new NoteRevision();
+        $revision->note = $note;
+        $revision->content = $note->content;
+        $revision->css = $note->css;
+        $this->em->persist($revision);
+
+        $this->em->flush();
+
+        return $this->readNote($key);
     }
 
     /**

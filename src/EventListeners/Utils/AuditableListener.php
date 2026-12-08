@@ -9,6 +9,7 @@ use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Doctrine\ORM\Events;
+use League\Bundle\OAuth2ServerBundle\Security\Authentication\Token\OAuth2Token;
 use Symfony\Bundle\SecurityBundle\Security;
 
 #[AsDoctrineListener(event: Events::prePersist)]
@@ -26,7 +27,7 @@ class AuditableListener
             return;
         }
 
-        $entity->createdBy ??= $this->security->getUser()?->getUserIdentifier();
+        $entity->createdBy ??= $this->author();
         $entity->updatedBy ??= $entity->createdBy;
     }
 
@@ -37,6 +38,13 @@ class AuditableListener
             return;
         }
 
-        $entity->updatedBy = $this->security->getUser()?->getUserIdentifier();
+        $entity->updatedBy = $this->author();
+    }
+
+    private function author(): ?string
+    {
+        $token = $this->security->getToken();
+
+        return $token instanceof OAuth2Token ? $token->getOAuthClientId() : $token?->getUserIdentifier();
     }
 }

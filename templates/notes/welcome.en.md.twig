@@ -42,7 +42,7 @@ The button in the top right corner of a note opens the side panel with three tab
 
 - **Your account**:
   - **Password**: changing your sign-in password (the current password is required).
-  - **Services**: connecting AI agents (e.g. Claude or an IDE) to your notes through MCP. Add a service, then enter the MCP server address shown there, the client ID and the client secret in the agent's connector settings; the secret is shown only once. When the agent connects, Grafit asks you to allow or deny access; your password never reaches the agent. The agent can list, search and read your notes: notes with **No access** stay hidden from it and sensitive data shows only its description. **Revoke access** stops every token issued to a service, **Delete** removes it.
+  - **Services**: connecting AI agents (e.g. Claude or an IDE) to your notes through MCP. Add a service, then enter the MCP server address shown there, the client ID and the client secret in the agent's connector settings; the secret is shown only once. When the agent connects, Grafit asks you to allow or deny access; your password never reaches the agent. The agent can list, search and read your notes, and edit the title and content of notes with **Full access**: notes with **No access** stay hidden from it, and it sees only the description of sensitive data, whose values survive its edits. Every agent edit is saved as a new version signed with the service name. **Revoke access** stops every token issued to a service, **Delete** removes it.
 - **Administration** (administrators only):
   - **Users**: adding, editing and deleting accounts. Registration is disabled, so only an administrator creates accounts.
   - **System CSS**: the base style of every note of every user.

@@ -13,6 +13,7 @@ use App\Dto\Api\NoteVersion;
 use App\Dto\Api\RelatedNotePayload;
 use App\Entity\Note;
 use App\Entity\NoteRevision;
+use App\Entity\OAuthClient;
 use App\Entity\User;
 use App\Service\NotePdfExporter;
 use Doctrine\ORM\EntityManagerInterface;
@@ -61,6 +62,9 @@ class NotesController extends AbstractController
         $names = [];
         foreach ($this->em->getRepository(User::class)->findBy(['login' => array_column($revisions, 'createdBy')]) as $user) {
             $names[$user->getLogin()] = $user->getName();
+        }
+        foreach ($this->em->getRepository(OAuthClient::class)->findBy(['identifier' => array_column($revisions, 'createdBy'), 'user' => $note->user]) as $client) {
+            $names[$client->getIdentifier()] ??= $client->getName();
         }
 
         return $this->json(new NoteDetails(

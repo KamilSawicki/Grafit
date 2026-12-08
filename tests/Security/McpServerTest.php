@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Tests\Security;
 
+use App\Entity\Note;
+use App\Entity\NoteRevision;
 use App\Entity\User;
 use App\Service\Anonymizer;
 use Doctrine\ORM\EntityManagerInterface;
@@ -62,9 +64,9 @@ final class McpServerTest extends WebTestCase
 
         $tools = $this->call('tools/list')['result']['tools'];
 
-        self::assertSame(['list_notes', 'read_note', 'search_notes'], $this->sorted(array_column($tools, 'name')));
+        self::assertSame(['list_notes', 'read_note', 'search_notes', 'update_note'], $this->sorted(array_column($tools, 'name')));
         foreach ($tools as $tool) {
-            self::assertTrue($tool['annotations']['readOnlyHint']);
+            self::assertSame($tool['name'] !== 'update_note', $tool['annotations']['readOnlyHint']);
         }
     }
 
@@ -102,6 +104,68 @@ final class McpServerTest extends WebTestCase
             self::assertTrue($result['isError']);
             self::assertSame("Note $key does not exist or is not available to the AI agent.", $result['content'][0]['text']);
         }
+    }
+
+    public function testUpdatesNoteKeepingHiddenValues(): void
+    {
+        $owner = $this->createUser('mcp-owner');
+        $this->browser->loginUser($owner);
+        $id = $this->createNote('Router', "Password: #[hidden](s3cr3t)(router password)\nPIN: #[hidden](1234)(card PIN)");
+        $client = $this->connect($owner);
+
+        $read = $this->tool('read_note', ['key' => 'N-1']);
+        [$password, $pin] = array_keys($read['hidden']);
+
+        $updated = $this->tool('update_note', ['key' => 'N-1', 'title' => '  Home router ', 'content' => "# Router\n\nPassword: $password\nWi-Fi: #[hidden](wifi-pass)(Wi-Fi password)"]);
+
+        self::assertSame('Home router', $updated['title']);
+        self::assertSame(['router password', 'Wi-Fi password'], array_values($updated['hidden']));
+        self::assertArrayHasKey($password, $updated['hidden']);
+        self::assertArrayNotHasKey($pin, $updated['hidden']);
+        self::assertStringNotContainsString('wifi-pass', json_encode($updated));
+
+        $this->em->clear();
+        $note = $this->em->find(Note::class, $id);
+        self::assertSame("# Router\n\nPassword: #[hidden](s3cr3t)(router password)\nWi-Fi: #[hidden](wifi-pass)(Wi-Fi password)", $note->content);
+        self::assertSame(
+            ["Password: #[hidden](s3cr3t)(router password)\nPIN: #[hidden](1234)(card PIN)", $note->content],
+            array_column($this->em->getRepository(NoteRevision::class)->findBy(['note' => $note], ['id' => 'ASC']), 'content'),
+        );
+
+        self::assertSame($client, $note->updatedBy);
+
+        $this->tool('update_note', ['key' => 'N-1', 'content' => $updated['content']]);
+        $revisions = $this->em->getRepository(NoteRevision::class)->findBy(['note' => $note], ['id' => 'ASC']);
+        self::assertSame(['mcp-owner', $client, $client], array_column($revisions, 'createdBy'));
+
+        $this->browser->loginUser($owner);
+        $this->browser->jsonRequest('GET', "/api/note/$id");
+        $versions = json_decode((string) $this->browser->getResponse()->getContent(), true)['versions'];
+        self::assertSame(['Claude', 'Claude', 'Name of mcp-owner'], array_column($versions, 'authorName'));
+    }
+
+    public function testRejectsUpdatesOfUnavailableNotes(): void
+    {
+        $owner = $this->createUser('mcp-owner');
+        $this->browser->loginUser($owner);
+        $this->createNote('Read only', 'Keep me', aiAccess: 'read');
+        $this->createNote('Diary', 'Private', aiAccess: 'deny');
+        $this->createNote('Plan', 'Steps');
+        $this->connect($owner);
+
+        $errors = [
+            'Note N-1 is read-only for the AI agent.' => ['key' => 'N-1', 'content' => 'Changed'],
+            'Note N-2 does not exist or is not available to the AI agent.' => ['key' => 'N-2', 'content' => 'Changed'],
+            'Provide a new title, new content or both.' => ['key' => 'N-3'],
+        ];
+        foreach ($errors as $message => $arguments) {
+            $result = $this->call('tools/call', ['name' => 'update_note', 'arguments' => $arguments])['result'];
+            self::assertTrue($result['isError']);
+            self::assertSame($message, $result['content'][0]['text']);
+        }
+
+        $this->em->clear();
+        self::assertSame(['Keep me', 'Private', 'Steps'], array_column($this->em->getRepository(Note::class)->findBy(['user' => $owner->getId()], ['number' => 'ASC']), 'content'));
     }
 
     public function testRevokedAccessTokenIsRejected(): void
