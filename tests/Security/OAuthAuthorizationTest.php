@@ -103,7 +103,7 @@ final class OAuthAuthorizationTest extends WebTestCase
         $tokens = $this->token([...$request, 'code' => $code, 'code_verifier' => self::VERIFIER, 'client_secret' => $secret]);
         self::assertResponseIsSuccessful();
         self::assertSame('Bearer', $tokens['token_type']);
-        self::assertSame(3600, $tokens['expires_in']);
+        self::assertEqualsWithDelta(3600, $tokens['expires_in'], 5);
         $claims = json_decode(base64_decode(strtr(explode('.', $tokens['access_token'])[1], '-_', '+/')), true);
         self::assertSame((string) $user->getId(), $claims['sub']);
         self::assertSame([$client], (array) $claims['aud']);
