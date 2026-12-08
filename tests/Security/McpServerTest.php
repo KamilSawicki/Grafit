@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Security;
 
 use App\Entity\User;
+use App\Service\Anonymizer;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
@@ -85,7 +86,11 @@ final class McpServerTest extends WebTestCase
         ], $this->tool('list_notes')['notes']);
 
         $note = $this->tool('read_note', ['key' => 'N-1']);
-        self::assertSame("Plan\n\nPassword: #[hidden]()(router password)", $note['content']);
+        $placeholder = static::getContainer()->get(Anonymizer::class)->anonymize('#[hidden](s3cr3t)(router password)')->content;
+        self::assertSame("Plan\n\nPassword: $placeholder", $note['content']);
+        self::assertSame([$placeholder => 'router password'], $note['hidden']);
+        self::assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $placeholder);
+        self::assertNotSame(md5('#[hidden](s3cr3t)(router password)'), $placeholder);
         self::assertSame(['N-2'], $note['children']);
         self::assertStringNotContainsString('s3cr3t', json_encode($this->call('tools/call', ['name' => 'read_note', 'arguments' => ['key' => 'N-1']])));
 

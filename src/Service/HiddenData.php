@@ -6,7 +6,7 @@ namespace App\Service;
 
 final class HiddenData
 {
-    private const string PATTERN = '/#\[hidden\]\(([^)]*)\)\(([^)]*)\)/';
+    public const string PATTERN = '/#\[hidden\]\(([^)]*)\)\(([^)]*)\)/';
 
     public static function censor(string $content): string
     {

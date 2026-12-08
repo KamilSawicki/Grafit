@@ -7,7 +7,7 @@ namespace App\Mcp;
 use App\Entity\Note;
 use App\Entity\User;
 use App\Enum\AiAccess;
-use App\Service\HiddenData;
+use App\Service\Anonymizer;
 use Doctrine\ORM\EntityManagerInterface;
 use Mcp\Capability\Attribute\McpTool;
 use Mcp\Capability\Attribute\Schema;
@@ -22,6 +22,7 @@ final class NoteTools
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
+        private readonly Anonymizer $anonymizer,
     ) {}
 
     /**
@@ -47,7 +48,7 @@ final class NoteTools
         $found = [];
 
         foreach ($this->visibleNotes() as $note) {
-            $content = HiddenData::censor($note->content);
+            $content = $this->anonymizer->anonymize($note->content)->content;
             $position = mb_stripos($content, $query);
 
             if ($position === false && mb_stripos($note->title, $query) === false) {
@@ -67,12 +68,13 @@ final class NoteTools
     /**
      * @return array<string, mixed>
      */
-    #[McpTool(name: 'read_note', title: 'Read note', description: 'Returns a note in Markdown with its links in the tree. Sensitive data is shown as #[hidden]()(description): the value is withheld and only its description is visible.', annotations: new ToolAnnotations(readOnlyHint: true, openWorldHint: false))]
+    #[McpTool(name: 'read_note', title: 'Read note', description: 'Returns a note in Markdown with its links in the tree. Each piece of sensitive data is replaced in the content by a 32-character placeholder; "hidden" maps each placeholder to a description of the withheld value. Keep placeholders unchanged when quoting the content.', annotations: new ToolAnnotations(readOnlyHint: true, openWorldHint: false))]
     public function readNote(
         #[Schema(description: 'Note key, e.g. N-12.', pattern: '^N-[0-9]+$')]
         string $key,
     ): array {
         $note = $this->findVisible($key) ?? throw new ToolCallException(\sprintf('Note %s does not exist or is not available to the AI agent.', $key));
+        $anonymized = $this->anonymizer->anonymize($note->content);
 
         return [
             ...$this->summary($note),
@@ -85,7 +87,8 @@ final class NoteTools
                 array_filter($note->related->toArray(), $this->isVisible(...)),
             )),
             'updatedAt' => $note->updatedAt->format(\DATE_ATOM),
-            'content' => HiddenData::censor($note->content),
+            'content' => $anonymized->content,
+            'hidden' => (object) $anonymized->hidden,
         ];
     }
 
