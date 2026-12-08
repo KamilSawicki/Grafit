@@ -33,6 +33,7 @@ final class OAuthClientsControllerTest extends WebTestCase
 
     public function testRequiresLogin(): void
     {
+        $this->createUser('oauth-clients-owner');
         $this->client->jsonRequest('GET', '/api/oauth-client');
 
         self::assertResponseStatusCodeSame(401);

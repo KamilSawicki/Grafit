@@ -31,6 +31,7 @@ final class OAuthAuthorizationTest extends WebTestCase
 
     public function testMetadataDescribesServerAndResource(): void
     {
+        $this->createUser('oauth-owner');
         $this->browser->request('GET', '/.well-known/oauth-authorization-server');
         self::assertResponseIsSuccessful();
         self::assertSame([

@@ -36,6 +36,7 @@ final class McpServerTest extends WebTestCase
 
     public function testRequiresAccessToken(): void
     {
+        $this->createUser('mcp-owner');
         $this->browser->request('POST', '/mcp', [], [], ['CONTENT_TYPE' => 'application/json'], '{}');
         self::assertResponseStatusCodeSame(401);
         self::assertResponseHeaderSame('WWW-Authenticate', 'Bearer resource_metadata="http://localhost/.well-known/oauth-protected-resource/mcp"');
