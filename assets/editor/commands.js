@@ -1,3 +1,4 @@
+import { DIAGRAM_TYPES, diagramSource } from '@/editor/diagrams';
 import { t } from '@/i18n';
 
 const LIST_MARKER = /^(\s*)(- \[[ x]\] |[-*] |(\d+)\. |> )(.*)$/;
@@ -60,11 +61,18 @@ export function insertText(state, text) {
     return { from: state.start, to: state.end, insert: text, selectionStart: state.start + text.length };
 }
 
-export function insertTable(state, columns = 2) {
+function blockPadding(state) {
     const before = state.text.slice(0, state.start);
     const after = state.text.slice(state.end);
-    const prefix = !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n';
-    const suffix = !after ? '\n' : after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n';
+
+    return {
+        prefix: !before || before.endsWith('\n\n') ? '' : before.endsWith('\n') ? '\n' : '\n\n',
+        suffix: !after ? '\n' : after.startsWith('\n\n') ? '' : after.startsWith('\n') ? '\n' : '\n\n',
+    };
+}
+
+export function insertTable(state, columns = 2) {
+    const { prefix, suffix } = blockPadding(state);
     const headers = Array.from({ length: columns }, (_, index) =>
         t('editor.placeholder.column', { number: index + 1 }),
     );
@@ -76,6 +84,61 @@ export function insertTable(state, columns = 2) {
         ...insertText(state, prefix + table + suffix),
         selectionStart,
         selectionEnd: selectionStart + headers[0].length,
+    };
+}
+
+export function insertDiagram(state, type) {
+    const { prefix, suffix } = blockPadding(state);
+    const { source, selection } = diagramSource(type, (name) => t(`editor.diagram.labels.${name}`));
+    const opening = '```mermaid\n';
+    const offset = state.start + prefix.length + opening.length;
+
+    return {
+        ...insertText(state, `${prefix}${opening}${source}\n\`\`\`${suffix}`),
+        selectionStart: offset + selection[0],
+        selectionEnd: offset + selection[1],
+    };
+}
+
+const INDENT = '    ';
+
+const OUTDENT = /^(\t| {1,4})/;
+
+function selectedLines(state) {
+    const end = state.end > state.start && state.text[state.end - 1] === '\n' ? state.end - 1 : state.end;
+
+    return lineBounds(state.text, state.start, end);
+}
+
+export function indent(state) {
+    const { lineStart, lineEnd } = selectedLines(state);
+
+    if (state.start === state.end && !LIST_MARKER.test(state.text.slice(lineStart, lineEnd))) {
+        return insertText(state, INDENT);
+    }
+
+    return shiftLines(state, (line) => INDENT + line);
+}
+
+export function outdent(state) {
+    return shiftLines(state, (line) => line.replace(OUTDENT, ''));
+}
+
+function shiftLines(state, transform) {
+    const { lineStart, lineEnd } = selectedLines(state);
+    const lines = state.text.slice(lineStart, lineEnd).split('\n');
+    const changed = lines.map(transform);
+    const insert = changed.join('\n');
+    const firstShift = changed[0].length - lines[0].length;
+    const selectionStart = Math.max(lineStart, state.start + firstShift);
+    const selectionEnd = state.end + insert.length - (lineEnd - lineStart);
+
+    return {
+        from: lineStart,
+        to: lineEnd,
+        insert,
+        selectionStart,
+        selectionEnd: Math.max(selectionStart, selectionEnd),
     };
 }
 
@@ -117,6 +180,7 @@ export const COMMANDS = {
     codeBlock: (state) => wrap(state, '```\n', '\n```', t('editor.placeholder.code')),
     horizontalRule: (state) => insertText(state, '\n---\n'),
     table: (state) => insertTable(state),
+    ...Object.fromEntries(DIAGRAM_TYPES.map((type) => [`diagram:${type}`, (state) => insertDiagram(state, type)])),
     link: (state) => wrap(state, '[', '](https://)', t('editor.placeholder.text')),
     hidden: (state) => insertHidden(state),
 };

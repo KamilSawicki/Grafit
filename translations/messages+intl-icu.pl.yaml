@@ -1,4 +1,47 @@
 editor:
+    diagram:
+        labels:
+            client: Klient
+            customer: Klient
+            date: data
+            decision: 'Decyzja?'
+            draft: Szkic
+            end: Koniec
+            first_idea: Pierwszy pomysł
+            first_task: Pierwsze zadanie
+            name: nazwa
+            option_no: 'nie'
+            option_yes: 'tak'
+            order: Zamówienie
+            places: składa
+            published: Opublikowany
+            request: Żądanie
+            response: Odpowiedź
+            second_idea: Drugi pomysł
+            second_task: Drugie zadanie
+            server: Serwer
+            stage: Etap
+            start: Początek
+            topic: Temat
+        types:
+            er:
+                description: 'Model danych: encje i relacje'
+                label: Encje (ER)
+            flowchart:
+                description: Kroki procesu i decyzje
+                label: Schemat blokowy
+            gantt:
+                description: Harmonogram zadań
+                label: Gantt
+            mindmap:
+                description: Pomysły wokół tematu
+                label: Mapa myśli
+            sequence:
+                description: Komunikaty między uczestnikami
+                label: Sekwencja
+            state:
+                description: Cykl życia i przejścia
+                label: Stany
     hidden:
         button: Dane wrażliwe
     image:
@@ -25,6 +68,7 @@ editor:
         bold: Pogrubienie (Ctrl+B)
         bullet_list: Lista punktowana
         code_block: Blok kodu
+        diagram: Diagram (Mermaid)
         heading: Nagłówek {level}
         hidden: Wstaw dane wrażliwe (Ctrl+Shift+H)
         horizontal_rule: Linia pozioma

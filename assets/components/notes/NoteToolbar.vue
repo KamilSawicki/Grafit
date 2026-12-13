@@ -1,6 +1,8 @@
 <script setup>
+import NoteDiagramMenu from '@/components/notes/NoteDiagramMenu.vue';
 import ImageIcon from '@/components/ui/icons/ImageIcon.vue';
 import LinkIcon from '@/components/ui/icons/LinkIcon.vue';
+import TableIcon from '@/components/ui/icons/TableIcon.vue';
 import { t } from '@/i18n';
 
 defineProps({
@@ -33,7 +35,8 @@ const groups = [
         { command: 'quote', label: '>', title: t('editor.tools.quote') },
         { command: 'codeBlock', label: '{ }', title: t('editor.tools.code_block') },
         { command: 'horizontalRule', label: '—', title: t('editor.tools.horizontal_rule') },
-        { command: 'table', label: '▦', title: t('editor.tools.table') },
+        { command: 'table', icon: TableIcon, title: t('editor.tools.table') },
+        { command: 'diagram', menu: true },
         { command: 'link', icon: LinkIcon, title: t('editor.tools.link') },
         { command: 'image', icon: ImageIcon, title: t('editor.tools.image') },
     ],
@@ -44,21 +47,23 @@ const groups = [
     <div class="toolbar" role="toolbar" :aria-label="$t('editor.tools.label')">
         <template v-for="(group, index) in groups" :key="index">
             <span v-if="index > 0" class="toolbar__separator" />
-            <button
-                v-for="tool in group"
-                :key="tool.command"
-                type="button"
-                class="toolbar__button"
-                :class="tool.modifier && `toolbar__button--${tool.modifier}`"
-                :title="tool.title"
-                :aria-label="tool.title"
-                :disabled="disabled"
-                @mousedown.prevent
-                @click="$emit('command', tool.command)"
-            >
-                <component :is="tool.icon" v-if="tool.icon" />
-                <template v-else>{{ tool.label }}</template>
-            </button>
+            <template v-for="tool in group" :key="tool.command">
+                <NoteDiagramMenu v-if="tool.menu" :disabled="disabled" @command="$emit('command', $event)" />
+                <button
+                    v-else
+                    type="button"
+                    class="toolbar__button"
+                    :class="tool.modifier && `toolbar__button--${tool.modifier}`"
+                    :title="tool.title"
+                    :aria-label="tool.title"
+                    :disabled="disabled"
+                    @mousedown.prevent
+                    @click="$emit('command', tool.command)"
+                >
+                    <component :is="tool.icon" v-if="tool.icon" />
+                    <template v-else>{{ tool.label }}</template>
+                </button>
+            </template>
         </template>
         <span class="toolbar__separator" />
         <button

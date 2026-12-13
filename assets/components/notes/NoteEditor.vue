@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
 import CodeEditor from '@/components/ui/CodeEditor.vue';
-import { COMMANDS, continueList } from '@/editor/commands';
+import { COMMANDS, continueList, indent, outdent } from '@/editor/commands';
 import { imageError, imageMarkdown, uploadErrorMessage } from '@/editor/images';
 import { t } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
@@ -14,6 +14,7 @@ const textarea = computed(() => editor.value?.element);
 const isDragging = ref(false);
 const error = ref(null);
 let uploadCounter = 0;
+let tabMovesFocus = false;
 
 async function apply(change) {
     const element = textarea.value;
@@ -135,8 +136,13 @@ function onPaste(event) {
 function onKeydown(event) {
     const modifier = event.ctrlKey || event.metaKey;
     const shortcut = SHORTCUTS[event.key.toLowerCase()];
+    const escaped = tabMovesFocus;
+    tabMovesFocus = event.key === 'Escape';
 
-    if (modifier && event.shiftKey && !event.altKey && event.key.toLowerCase() === 'h') {
+    if (event.key === 'Tab' && !modifier && !event.altKey && !escaped) {
+        event.preventDefault();
+        apply((event.shiftKey ? outdent : indent)(currentState()));
+    } else if (modifier && event.shiftKey && !event.altKey && event.key.toLowerCase() === 'h') {
         event.preventDefault();
         run('hidden');
     } else if (modifier && !event.shiftKey && !event.altKey && shortcut) {

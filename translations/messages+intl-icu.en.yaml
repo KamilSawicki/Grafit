@@ -1,4 +1,47 @@
 editor:
+    diagram:
+        labels:
+            client: Client
+            customer: Customer
+            date: date
+            decision: 'Decision?'
+            draft: Draft
+            end: End
+            first_idea: First idea
+            first_task: First task
+            name: name
+            option_no: 'no'
+            option_yes: 'yes'
+            order: Order
+            places: places
+            published: Published
+            request: Request
+            response: Response
+            second_idea: Second idea
+            second_task: Second task
+            server: Server
+            stage: Stage
+            start: Start
+            topic: Topic
+        types:
+            er:
+                description: 'Data model: entities and relations'
+                label: Entities (ER)
+            flowchart:
+                description: Process steps and decisions
+                label: Flowchart
+            gantt:
+                description: Schedule of tasks
+                label: Gantt
+            mindmap:
+                description: Ideas around a topic
+                label: Mind map
+            sequence:
+                description: Messages between participants
+                label: Sequence
+            state:
+                description: Life cycle and transitions
+                label: States
     hidden:
         button: Sensitive data
     image:
@@ -25,6 +68,7 @@ editor:
         bold: Bold (Ctrl+B)
         bullet_list: Bulleted list
         code_block: Code block
+        diagram: Diagram (Mermaid)
         heading: Heading {level}
         hidden: Insert sensitive data (Ctrl+Shift+H)
         horizontal_rule: Horizontal rule
