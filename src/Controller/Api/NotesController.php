@@ -16,6 +16,7 @@ use App\Entity\Note;
 use App\Entity\NoteRevision;
 use App\Entity\OAuthClient;
 use App\Entity\User;
+use App\Service\AuditAuthor;
 use App\Service\NotePdfExporter;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -30,13 +31,15 @@ use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
 use Symfony\Component\String\Slugger\SluggerInterface;
+use Symfony\Contracts\Translation\TranslatorInterface;
 
 #[Route('/api/note')]
 #[IsGranted('ROLE_USER')]
 class NotesController extends AbstractController
 {
     public function __construct(
-        private readonly EntityManagerInterface $em
+        private readonly EntityManagerInterface $em,
+        private readonly TranslatorInterface $translator,
     ) {}
 
     #[Route('', methods: ['GET'])]
@@ -276,6 +279,12 @@ class NotesController extends AbstractController
         }
         foreach ($this->em->getRepository(OAuthClient::class)->findBy(['identifier' => $identifiers, 'user' => $note->user]) as $client) {
             $names[$client->getIdentifier()] ??= $client->getName();
+        }
+        foreach ($identifiers as $identifier) {
+            if (str_starts_with($identifier, AuditAuthor::ASSISTANT_PREFIX)) {
+                $model = substr($identifier, \strlen(AuditAuthor::ASSISTANT_PREFIX));
+                $names[$identifier] = $this->translator->trans('chat.author', ['model' => $model]);
+            }
         }
 
         return $names;

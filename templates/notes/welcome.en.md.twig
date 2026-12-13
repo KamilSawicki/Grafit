@@ -26,17 +26,18 @@ The tree on the left holds all your notes.
 - When the open note is changed elsewhere, e.g. by an AI agent or in another tab, Grafit loads the new version and tells you who changed it. If you have unsaved changes, it asks instead whether to load the new version or keep yours.
 - **Export PDF** downloads the note as a PDF file. The arrow next to it also offers an **Anonymous export**: sensitive data is replaced with its description in angle brackets, e.g. `<password>`, and the author and date are left out.
 - **Share** creates a link that anyone can open without signing in: a page, a PDF or Markdown. Choose the mode (full or anonymous, without the author and dates), how long the link is valid and whether to pin the current version. At the top of the window you choose whether sensitive data stays hidden (the recipient sees its description in angle brackets) or visible; links with visible sensitive data are marked in red in the list. In the same window you copy and revoke active links.
-- The list in the header (**Full access**, **Read only**, **No access**) sets the AI agent's (MCP) access to the note.
+- The list in the header (**Full access**, **Read only**, **No access**) sets the access of the AI agent (MCP) and the assistant to the note.
 
 ## Side panel
 
-The button in the top right corner of a note opens the side panel with three tabs:
+The button in the top right corner of a note opens the side panel. Drag the edge of the note tree or the side panel to change its width (a double-click restores the default); the browser remembers it. Tabs of the panel:
 
 | Tab | What it does |
 | --- | --- |
 | **CSS style** | Styles of the note in three levels: the application style, your own style for all your notes and the style of this note. Each level overrides the previous one. |
 | **Versions** | Saved versions of the note: click one to preview it and restore it if needed. |
 | **Related** | The parent note (change it or move the note to the top level) and related notes, which are visible in both linked notes. |
+| **Assistant** | A conversation with a language model about this and your other notes. The assistant has the same permissions as an MCP agent: it reads notes, creates new ones and edits the ones with **Full access**, saving its changes as versions signed with the model name. The conversation is saved with the note. The tab appears when an API key is set and is missing in notes with **No access**. |
 
 ## Settings
 
@@ -45,6 +46,7 @@ The button in the top right corner of a note opens the side panel with three tab
 - **Your account**:
   - **Password**: changing your sign-in password (the current password is required).
   - **Services**: connecting AI agents (e.g. Claude or an IDE) to your notes through MCP. Add a service, then enter the MCP server address shown there, the client ID and the client secret in the agent's connector settings; the secret is shown only once. When the agent connects, Grafit asks you to allow or deny access; your password never reaches the agent. The agent can list, search and read your notes, create new notes (at the top level or under a note with **Full access**) and edit the title and content of notes with **Full access**: notes with **No access** stay hidden from it, and it sees only the description of sensitive data, whose values survive its edits. Every note the agent creates or edits is saved as a new version signed with the service name. **Revoke access** stops every token issued to a service, **Delete** removes it.
+  - **AI assistant**: the provider API key (Anthropic, OpenAI, Google Gemini or Mistral AI) and the model for the assistant in the side panel. The key is stored encrypted. Without your own key the assistant uses the system key, which an administrator sets in the same place.
 - **Administration** (administrators only):
   - **Users**: adding, editing and deleting accounts. Registration is disabled, so only an administrator creates accounts.
   - **System CSS**: the base style of every note of every user.

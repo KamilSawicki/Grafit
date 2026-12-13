@@ -1,3 +1,14 @@
+ai_key:
+    api_key:
+        invalid: Klucz API ma nieprawidłowy format.
+        required: Podaj klucz API dla tego dostawcy.
+    model:
+        required: Wybierz model.
+        unknown: Ten dostawca nie oferuje takiego modelu z obsługą narzędzi.
+chat:
+    message:
+        required: Wiadomość nie może być pusta.
+        too_long: Wiadomość może mieć najwyżej 20 000 znaków.
 oauth_client:
     redirect_uri:
         invalid: '{uri} nie jest dozwolonym adresem przekierowania. Użyj HTTPS albo HTTP na localhost, 127.0.0.1 lub [::1].'

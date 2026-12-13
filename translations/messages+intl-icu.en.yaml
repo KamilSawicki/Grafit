@@ -1,3 +1,30 @@
+chat:
+    assistant: Assistant
+    author: AI assistant ({model})
+    clear: Clear conversation
+    clear_confirm:
+        cancel: Cancel
+        confirm: Clear
+        message: The whole conversation for this note will be deleted.
+        title: Clear the conversation?
+    empty: Ask about this note or your other notes. The assistant sees notes according to their AI access mode and can also create and edit the ones with full access.
+    errors:
+        failed: The assistant did not answer. Try again.
+        invalid_key: The provider rejected the API key. Check it in the settings.
+        load: The conversation could not be loaded.
+        no_key: There is no API key. Add one in the settings.
+        rate_limit: The provider rate limit was exceeded. Try again in a moment.
+        unavailable: This note is hidden from AI.
+    input:
+        label: Message to the assistant
+        placeholder: Write a message… Enter sends, Shift+Enter adds a line.
+    key:
+        own: Your key · {model}
+        system: System key · {model}
+    send: Send
+    settings: Settings
+    thinking: The assistant is working…
+    you: You
 editor:
     context:
         actions:
@@ -295,6 +322,30 @@ session:
         title: Session expired
         unsaved: The note has unsaved changes. Sign in in a new tab to keep them — once you are signed in, you can continue and save here.
 settings:
+    ai:
+        description: API key of a language model provider (Anthropic, OpenAI, Google Gemini, Mistral AI) for the assistant in the note panel. The key is stored encrypted and never sent back to the browser.
+        errors:
+            api_key_required: Enter the API key.
+            failed: The key could not be saved.
+        nav:
+            none: No key
+            own: 'Your key: {provider}'
+            system: 'System key: {provider}'
+        own:
+            description: The assistant uses your key and, without it, the system key if the administrator has set one.
+            title: Your key
+        remove: Remove key
+        removed: The key has been removed.
+        save: Save
+        saved: Saved.
+        status:
+            none: No key.
+            saved: '{provider} key ending in …{hint}, model {model}.'
+            system: 'System key: {provider}, model {model}.'
+        system:
+            description: Default key of all users who have not added their own.
+            title: System key
+        title: AI assistant
     appearance:
         description: Choose the colour theme of the application. The choice is saved in this browser.
         themes:
@@ -407,13 +458,16 @@ side_panel:
         css: Select a note to see its style.
         related: Select a note to see its related notes.
         versions: Select a note to see its versions.
+    resize: Resize the panel (double-click restores the default)
     tabs:
+        chat: Assistant
         css: CSS style
         related: Related
         versions: Versions
 sidebar:
     hide: Hide note tree
     new_root_note: New top-level note
+    resize: Resize the note tree (double-click restores the default)
     settings: Settings
     tree_label: Note tree
 unavailable:

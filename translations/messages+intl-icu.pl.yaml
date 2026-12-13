@@ -1,3 +1,30 @@
+chat:
+    assistant: Asystent
+    author: Asystent AI ({model})
+    clear: Wyczyść rozmowę
+    clear_confirm:
+        cancel: Anuluj
+        confirm: Wyczyść
+        message: Cała rozmowa przy tej notatce zostanie usunięta.
+        title: Wyczyścić rozmowę?
+    empty: Zapytaj o tę notatkę albo pozostałe notatki. Asystent widzi notatki zgodnie z ich trybem dostępu AI, a te z pełnym dostępem może też tworzyć i edytować.
+    errors:
+        failed: Asystent nie odpowiedział. Spróbuj ponownie.
+        invalid_key: Dostawca odrzucił klucz API. Sprawdź go w ustawieniach.
+        load: Nie udało się wczytać rozmowy.
+        no_key: Brak klucza API. Dodaj go w ustawieniach.
+        rate_limit: Przekroczono limit zapytań u dostawcy. Spróbuj za chwilę.
+        unavailable: Ta notatka jest ukryta przed AI.
+    input:
+        label: Wiadomość do asystenta
+        placeholder: Napisz wiadomość… Enter wysyła, Shift+Enter dodaje linię.
+    key:
+        own: Twój klucz · {model}
+        system: Klucz systemowy · {model}
+    send: Wyślij
+    settings: Ustawienia
+    thinking: Asystent pracuje…
+    you: Ty
 editor:
     context:
         actions:
@@ -295,6 +322,30 @@ session:
         title: Sesja wygasła
         unsaved: Notatka ma niezapisane zmiany. Zaloguj się w nowej karcie, żeby ich nie stracić — po zalogowaniu możesz tu kontynuować i zapisać.
 settings:
+    ai:
+        description: Klucz API dostawcy modeli językowych (Anthropic, OpenAI, Google Gemini, Mistral AI) dla asystenta w panelu notatki. Klucz jest przechowywany zaszyfrowany i nigdy nie wraca do przeglądarki.
+        errors:
+            api_key_required: Podaj klucz API.
+            failed: Nie udało się zapisać klucza.
+        nav:
+            none: Brak klucza
+            own: 'Twój klucz: {provider}'
+            system: 'Klucz systemowy: {provider}'
+        own:
+            description: Asystent korzysta z Twojego klucza, a bez niego z klucza systemowego, jeśli administrator go ustawił.
+            title: Twój klucz
+        remove: Usuń klucz
+        removed: Klucz został usunięty.
+        save: Zapisz
+        saved: Zapisano.
+        status:
+            none: Brak klucza.
+            saved: Klucz {provider} kończący się na …{hint}, model {model}.
+            system: 'Klucz systemowy: {provider}, model {model}.'
+        system:
+            description: Domyślny klucz wszystkich użytkowników, którzy nie dodali własnego.
+            title: Klucz systemowy
+        title: Asystent AI
     appearance:
         description: Wybierz motyw kolorystyczny aplikacji. Wybór zapisuje się w tej przeglądarce.
         themes:
@@ -407,13 +458,16 @@ side_panel:
         css: Wybierz notatkę, aby zobaczyć jej styl.
         related: Wybierz notatkę, aby zobaczyć powiązane notatki.
         versions: Wybierz notatkę, aby zobaczyć jej wersje.
+    resize: Zmień szerokość panelu (dwuklik przywraca domyślną)
     tabs:
+        chat: Asystent
         css: Styl CSS
         related: Powiązane
         versions: Wersje
 sidebar:
     hide: Ukryj drzewo notatek
     new_root_note: Nowa notatka najwyższego poziomu
+    resize: Zmień szerokość drzewa notatek (dwuklik przywraca domyślną)
     settings: Ustawienia
     tree_label: Drzewo notatek
 unavailable:

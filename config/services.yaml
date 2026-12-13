@@ -26,3 +26,5 @@ when@test:
     services:
         App\Service\PdfRenderer:
             class: App\Tests\Double\FakePdfRenderer
+        App\Ai\AiPlatformFactory:
+            class: App\Tests\Double\FakeAiPlatformFactory

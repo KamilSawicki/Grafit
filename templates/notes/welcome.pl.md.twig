@@ -26,17 +26,18 @@ Drzewo po lewej stronie zawiera wszystkie Twoje notatki.
 - Gdy otwarta notatka zmieni się gdzie indziej, np. przez agenta AI albo w innej karcie, Grafit wczyta nową wersję i pokaże, kto ją zmienił. Jeśli masz niezapisane zmiany, zapyta, czy wczytać nową wersję, czy zachować Twoje.
 - **Eksportuj PDF** pobiera notatkę jako plik PDF. Strzałka obok udostępnia też **Eksport anonimowy**: dane wrażliwe są zastąpione ich opisem w nawiasach ostrych, np. `<hasło>`, a autor i data są pominięte.
 - **Udostępnij** tworzy link, który każdy może otworzyć bez logowania: stronę, PDF albo Markdown. Wybierasz tryb (pełny albo anonimowy, bez autora i dat), czas ważności linku i to, czy przypiąć bieżącą wersję. Na górze okna wybierasz, czy dane wrażliwe są ukryte (odbiorca widzi ich opis w nawiasach ostrych), czy widoczne; linki z widocznymi danymi wrażliwymi są na liście oznaczone na czerwono. W tym samym oknie kopiujesz i odwołujesz aktywne linki.
-- Lista w nagłówku (**Pełny dostęp**, **Tylko odczyt**, **Brak dostępu**) ustawia dostęp agenta AI (MCP) do notatki.
+- Lista w nagłówku (**Pełny dostęp**, **Tylko odczyt**, **Brak dostępu**) ustawia dostęp agenta AI (MCP) i asystenta do notatki.
 
 ## Panel boczny
 
-Przycisk w prawym górnym rogu notatki otwiera panel boczny z trzema zakładkami:
+Przycisk w prawym górnym rogu notatki otwiera panel boczny. Szerokość drzewa notatek i panelu bocznego zmienisz, przeciągając ich krawędź (dwuklik przywraca domyślną); przeglądarka ją zapamiętuje. Zakładki panelu:
 
 | Zakładka | Do czego służy |
 | --- | --- |
 | **Styl CSS** | Style notatki na trzech poziomach: styl aplikacji, Twój styl dla wszystkich Twoich notatek i styl tej notatki. Każdy poziom nadpisuje poprzedni. |
 | **Wersje** | Zapisane wersje notatki: kliknij wersję, aby ją podejrzeć i w razie potrzeby przywrócić. |
 | **Powiązane** | Notatka nadrzędna (zmiana albo przeniesienie na najwyższy poziom) i powiązane notatki, widoczne w obu połączonych notatkach. |
+| **Asystent** | Rozmowa z modelem językowym o tej i pozostałych notatkach. Asystent ma te same uprawnienia co agent MCP: czyta notatki, tworzy nowe i edytuje te z trybem **Pełny dostęp**, a zmiany zapisuje jako wersje podpisane nazwą modelu. Historia rozmowy jest zapisywana przy notatce. Zakładka pojawia się, gdy jest ustawiony klucz API, i nie ma jej w notatkach z trybem **Brak dostępu**. |
 
 ## Ustawienia
 
@@ -45,6 +46,7 @@ Przycisk w prawym górnym rogu notatki otwiera panel boczny z trzema zakładkami
 - **Twoje konto**:
   - **Hasło**: zmiana hasła do logowania (wymaga podania obecnego hasła).
   - **Usługi**: łączenie agentów AI (np. Claude albo IDE) z Twoimi notatkami przez MCP. Dodaj usługę, a potem wpisz w ustawieniach konektora agenta pokazany tam adres serwera MCP, client ID i sekret klienta; sekret jest pokazywany tylko raz. Gdy agent się łączy, Grafit prosi Cię o zgodę; Twoje hasło nigdy nie trafia do agenta. Agent może listować, wyszukiwać i czytać notatki, tworzyć nowe (na najwyższym poziomie albo pod notatką z trybem **Pełny dostęp**), a w notatkach z trybem **Pełny dostęp** także zmieniać tytuł i treść: notatki z trybem **Brak dostępu** są przed nim ukryte, a z danych wrażliwych widzi tylko opis, przy czym ich wartości przetrwają jego zmiany. Każda notatka utworzona lub zmieniona przez agenta zapisuje się jako nowa wersja podpisana nazwą usługi. **Odbierz dostęp** unieważnia wszystkie tokeny wydane usłudze, **Usuń** ją usuwa.
+  - **Asystent AI**: klucz API dostawcy (Anthropic, OpenAI, Google Gemini albo Mistral AI) i model dla asystenta w panelu bocznym. Klucz jest przechowywany zaszyfrowany. Bez własnego klucza asystent korzysta z klucza systemowego, który ustawia administrator w tym samym miejscu.
 - **Administracja** (tylko dla administratorów):
   - **Użytkownicy**: dodawanie, edycja i usuwanie kont. Rejestracja jest wyłączona, więc konta zakłada tylko administrator.
   - **Systemowy CSS**: bazowy styl każdej notatki wszystkich użytkowników.

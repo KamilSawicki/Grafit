@@ -3,6 +3,7 @@ import { computed, onMounted } from 'vue';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import { useTheme } from '@/composables/useTheme';
 import { formatDateTime, t } from '@/i18n';
+import { useAssistantStore } from '@/stores/assistant';
 import { useServicesStore } from '@/stores/services';
 import { useStylesStore } from '@/stores/styles';
 import { useUserStore } from '@/stores/user';
@@ -10,6 +11,7 @@ import { useUsersStore } from '@/stores/users';
 import { appVersion } from '@/utils/appVersion';
 import { countCssRules } from '@/utils/scopeCss';
 
+const assistant = useAssistantStore();
 const servicesStore = useServicesStore();
 const stylesStore = useStylesStore();
 const userStore = useUserStore();
@@ -18,6 +20,7 @@ const { theme } = useTheme();
 
 onMounted(() => {
     servicesStore.load();
+    assistant.loadKeys();
 
     if (userStore.user.isAdmin) {
         usersStore.load();
@@ -25,6 +28,14 @@ onMounted(() => {
 });
 
 const buildDate = appVersion.buildDate ? formatDateTime(appVersion.buildDate) : null;
+
+const aiDescription = computed(() => {
+    const key = assistant.activeKey;
+
+    return key
+        ? t(`settings.ai.nav.${key.source}`, { provider: assistant.providerLabel(key.provider) })
+        : t('settings.ai.nav.none');
+});
 
 const sections = computed(() => [
     {
@@ -44,6 +55,11 @@ const sections = computed(() => [
                 to: { name: 'settings-services' },
                 label: t('settings.services.title'),
                 description: t('settings.services.nav_description', { count: servicesStore.services.length }),
+            },
+            {
+                to: { name: 'settings-ai' },
+                label: t('settings.ai.title'),
+                description: aiDescription.value,
             },
         ],
     },

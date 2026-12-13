@@ -253,6 +253,16 @@ export const useNoteStore = defineStore('note', () => {
         }
     }
 
+    async function flushAutosave() {
+        if (autosaveTimer !== null) {
+            clearTimeout(autosaveTimer);
+            autosaveTimer = null;
+            await autosave();
+        } else {
+            await autosaveRequest?.catch(() => {});
+        }
+    }
+
     function clear() {
         cancelAutosave();
         note.value = null;
@@ -326,6 +336,7 @@ export const useNoteStore = defineStore('note', () => {
         load,
         save,
         sync,
+        flushAutosave,
         acceptRemoteChange,
         keepLocalChanges,
         dismissRemoteChange,

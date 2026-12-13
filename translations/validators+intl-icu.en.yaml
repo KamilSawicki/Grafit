@@ -1,3 +1,14 @@
+ai_key:
+    api_key:
+        invalid: The API key has an invalid format.
+        required: Enter the API key for this provider.
+    model:
+        required: Choose a model.
+        unknown: This provider offers no such model with tool support.
+chat:
+    message:
+        required: The message cannot be empty.
+        too_long: The message can have at most 20,000 characters.
 oauth_client:
     redirect_uri:
         invalid: '{uri} is not an allowed redirect URI. Use HTTPS, or HTTP on localhost, 127.0.0.1 or [::1].'

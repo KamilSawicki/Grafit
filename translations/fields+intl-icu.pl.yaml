@@ -1,3 +1,12 @@
+ai_key:
+    api_key:
+        keep_placeholder: Pozostaw puste, aby zachować klucz …{hint}
+        label: Klucz API
+        placeholder: Wklej klucz API
+    model:
+        label: Model
+    provider:
+        label: Dostawca
 appearance:
     theme:
         label: Motyw

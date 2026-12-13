@@ -19,6 +19,7 @@ const activeTab = defineModel({ type: String, required: true });
 
 <template>
     <aside class="side-panel" :class="{ 'side-panel--overlay': overlay }">
+        <slot name="resizer" />
         <div class="side-panel__tabs" role="tablist">
             <button
                 v-for="tab in tabs"
@@ -51,10 +52,12 @@ const activeTab = defineModel({ type: String, required: true });
 
 <style lang="scss" scoped>
 .side-panel {
+    position: relative;
     display: flex;
     flex: none;
     flex-direction: column;
     width: var(--side-panel-width);
+    max-width: 100%;
     min-height: 0;
     border-left: 1px solid var(--color-border-subtle);
     background: var(--color-bg);

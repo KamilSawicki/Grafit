@@ -35,3 +35,8 @@ select {
 ::selection {
     background: var(--color-accent-selection);
 }
+
+body.is-resizing {
+    cursor: col-resize;
+    user-select: none;
+}
