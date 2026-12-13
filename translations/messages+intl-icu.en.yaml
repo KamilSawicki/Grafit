@@ -1,20 +1,66 @@
 editor:
+    context:
+        actions:
+            align_center: Centre the column
+            align_left: Align the column left
+            align_right: Align the column right
+            attribute: Attribute
+            child: Child
+            column_left: Column left
+            column_right: Column right
+            decision: Decision
+            delete_column: Delete column
+            delete_row: Delete row
+            entity: Entity
+            link: Link
+            message: Message
+            milestone: Milestone
+            next: Next step
+            node: Node
+            note: Note
+            participant: Participant
+            relation: Relation
+            row_above: Row above
+            row_below: Row below
+            section: Section
+            sibling: Sibling
+            state: State
+            task: Task
+            transition: Transition
+        buttons:
+            column_left: Column before
+            column_right: Column after
+            delete_column: Column
+            delete_row: Row
+            row_above: Row above
+            row_below: Row below
+        label: 'Tools: {name}'
+        table: Table
     diagram:
         labels:
+            attribute: attribute
             client: Client
             customer: Customer
             date: date
             decision: 'Decision?'
             draft: Draft
             end: End
+            entity: Entity
             first_idea: First idea
             first_task: First task
+            idea: Idea
+            message: Message
+            milestone: Milestone
             name: name
+            node: Node
+            note: Note
             option_no: 'no'
             option_yes: 'yes'
             order: Order
+            participant: Participant
             places: places
             published: Published
+            relation: 'has'
             request: Request
             response: Response
             second_idea: Second idea
@@ -22,6 +68,8 @@ editor:
             server: Server
             stage: Stage
             start: Start
+            state: State
+            task: Task
             topic: Topic
         types:
             er:

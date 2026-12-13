@@ -1,20 +1,66 @@
 editor:
+    context:
+        actions:
+            align_center: Wyśrodkuj kolumnę
+            align_left: Wyrównaj kolumnę do lewej
+            align_right: Wyrównaj kolumnę do prawej
+            attribute: Atrybut
+            child: Gałąź podrzędna
+            column_left: Kolumna z lewej
+            column_right: Kolumna z prawej
+            decision: Decyzja
+            delete_column: Usuń kolumnę
+            delete_row: Usuń wiersz
+            entity: Encja
+            link: Połączenie
+            message: Komunikat
+            milestone: Kamień milowy
+            next: Następny krok
+            node: Węzeł
+            note: Notatka
+            participant: Uczestnik
+            relation: Relacja
+            row_above: Wiersz powyżej
+            row_below: Wiersz poniżej
+            section: Sekcja
+            sibling: Gałąź obok
+            state: Stan
+            task: Zadanie
+            transition: Przejście
+        buttons:
+            column_left: Kolumna przed
+            column_right: Kolumna za
+            delete_column: Kolumna
+            delete_row: Wiersz
+            row_above: Wiersz nad
+            row_below: Wiersz pod
+        label: 'Narzędzia: {name}'
+        table: Tabela
     diagram:
         labels:
+            attribute: atrybut
             client: Klient
             customer: Klient
             date: data
             decision: 'Decyzja?'
             draft: Szkic
             end: Koniec
+            entity: Encja
             first_idea: Pierwszy pomysł
             first_task: Pierwsze zadanie
+            idea: Pomysł
+            message: Komunikat
+            milestone: Kamień milowy
             name: nazwa
+            node: Węzeł
+            note: Notatka
             option_no: 'nie'
             option_yes: 'tak'
             order: Zamówienie
+            participant: Uczestnik
             places: składa
             published: Opublikowany
+            relation: 'ma'
             request: Żądanie
             response: Odpowiedź
             second_idea: Drugi pomysł
@@ -22,6 +68,8 @@ editor:
             server: Serwer
             stage: Etap
             start: Początek
+            state: Stan
+            task: Zadanie
             topic: Temat
         types:
             er:

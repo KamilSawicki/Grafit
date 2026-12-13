@@ -1,7 +1,9 @@
 <script setup>
-import { computed, nextTick, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
+import NoteContextToolbar from '@/components/notes/NoteContextToolbar.vue';
 import CodeEditor from '@/components/ui/CodeEditor.vue';
 import { COMMANDS, continueList, indent, outdent } from '@/editor/commands';
+import { contextAction, contextToolbar } from '@/editor/contextActions';
 import { imageError, imageMarkdown, uploadErrorMessage } from '@/editor/images';
 import { t } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
@@ -15,6 +17,26 @@ const isDragging = ref(false);
 const error = ref(null);
 let uploadCounter = 0;
 let tabMovesFocus = false;
+const toolbar = ref(null);
+
+function refreshToolbar() {
+    toolbar.value = textarea.value ? contextToolbar(currentState()) : null;
+}
+
+function runContextAction(action) {
+    const state = currentState();
+    const current = contextToolbar(state);
+    const change = current && contextAction(state, current.context, action);
+
+    if (change) {
+        apply(change);
+    }
+}
+
+watch(
+    () => noteStore.note?.id,
+    () => (toolbar.value = null),
+);
 
 async function apply(change) {
     const element = textarea.value;
@@ -29,6 +51,7 @@ async function apply(change) {
 
     await nextTick();
     element.setSelectionRange(change.selectionStart, change.selectionEnd ?? change.selectionStart);
+    refreshToolbar();
 }
 
 function currentState() {
@@ -180,14 +203,22 @@ defineExpose({
                 ×
             </button>
         </p>
+        <NoteContextToolbar v-if="toolbar" :toolbar="toolbar" @action="runContextAction" />
         <CodeEditor
             ref="editor"
             class="note-editor__input"
             language="markdown"
             :value="noteStore.note.content"
             :aria-label="$t('note.editor_label')"
-            @input="noteStore.updateContent($event.target.value)"
+            @input="
+                noteStore.updateContent($event.target.value);
+                refreshToolbar();
+            "
             @keydown="onKeydown"
+            @keyup="refreshToolbar"
+            @mouseup="refreshToolbar"
+            @focus="refreshToolbar"
+            @select="refreshToolbar"
             @paste="onPaste"
             @dragover="onDragOver"
             @dragleave="isDragging = false"
