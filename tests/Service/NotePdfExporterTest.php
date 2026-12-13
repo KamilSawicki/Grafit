@@ -6,17 +6,18 @@ namespace App\Tests\Service;
 
 use App\Entity\Note;
 use App\Service\NotePdfExporter;
+use App\Service\PdfRenderer;
+use App\Tests\Double\FakePdfRenderer;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\UriSigner;
-use Symfony\Component\Process\Exception\ProcessFailedException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 final class NotePdfExporterTest extends KernelTestCase
 {
     public function testRendersSignedPrintUrlToPdf(): void
     {
-        $pdf = $this->exporter(__DIR__.'/../fixtures/fake-chromium')->export($this->note(), anonymous: true);
+        $pdf = $this->exporter(new FakePdfRenderer())->export($this->note(), anonymous: true);
 
         try {
             $content = (string) file_get_contents($pdf);
@@ -31,23 +32,28 @@ final class NotePdfExporterTest extends KernelTestCase
         }
     }
 
-    public function testFailsWhenChromiumFails(): void
+    public function testFailsWhenTheRendererReturnsNoPdf(): void
     {
-        $this->expectException(ProcessFailedException::class);
+        $this->expectException(\RuntimeException::class);
+        $this->expectExceptionMessage('Chromium did not produce a PDF.');
 
-        $this->exporter('false')->export($this->note(), anonymous: false);
+        $this->exporter(new class implements PdfRenderer {
+            public function render(string $url): string
+            {
+                return '';
+            }
+        })->export($this->note(), anonymous: false);
     }
 
-    private function exporter(string $chromium): NotePdfExporter
+    private function exporter(PdfRenderer $renderer): NotePdfExporter
     {
         $container = static::getContainer();
 
         return new NotePdfExporter(
             $container->get(UrlGeneratorInterface::class),
             $container->get(UriSigner::class),
+            $renderer,
             'http://app.test:8080/',
-            $chromium,
-            '',
         );
     }
 

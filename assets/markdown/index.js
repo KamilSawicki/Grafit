@@ -106,6 +106,21 @@ markdown.core.ruler.push('source_lines', (state) => {
         }
     }
 });
+const defaultFence = markdown.renderer.rules.fence;
+
+markdown.renderer.rules.fence = (tokens, index, options, env, renderer) => {
+    const token = tokens[index];
+
+    if (token.info.trim().split(/\s+/)[0].toLowerCase() !== 'mermaid') {
+        return defaultFence(tokens, index, options, env, renderer);
+    }
+
+    token.attrJoin('class', 'diagram');
+    token.attrSet('data-source', token.content);
+
+    return `<div${renderer.renderAttrs(token)}><pre>${markdown.utils.escapeHtml(token.content)}</pre></div>\n`;
+};
+
 markdown.renderer.rules.hidden = (tokens, index, options, env) => {
     const { value, description } = tokens[index].meta;
 

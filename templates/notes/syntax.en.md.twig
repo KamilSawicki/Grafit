@@ -119,6 +119,22 @@ SELECT title, updated_at FROM notes WHERE parent_id IS NULL ORDER BY title;
 
 Supported languages include `bash`, `css`, `diff`, `dockerfile`, `go`, `html`, `ini`, `java`, `js`, `json`, `kotlin`, `markdown`, `php`, `python`, `rust`, `scss`, `sql`, `ts`, `twig`, `xml` and `yaml`. A block without a language stays plain text.
 
+## Diagram
+
+A block with the `mermaid` language draws a [Mermaid](https://mermaid.js.org) diagram (flowchart, sequence, Gantt and more) in the preview, the PDF and shared links. A syntax error in a diagram shows a message in its place.
+
+````markdown
+```mermaid
+flowchart LR
+    Idea --> Note --> Done
+```
+````
+
+```mermaid
+flowchart LR
+    Idea --> Note --> Done
+```
+
 ## Sensitive data
 
 ```markdown

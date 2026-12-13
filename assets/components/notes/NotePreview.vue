@@ -1,7 +1,9 @@
 <script setup>
-import { computed, onUnmounted, useTemplateRef, watchEffect } from 'vue';
+import { computed, onUnmounted, ref, useTemplateRef, watchEffect, watchPostEffect } from 'vue';
 import { useRouter } from 'vue-router';
+import { useTheme } from '@/composables/useTheme';
 import { renderMarkdown } from '@/markdown';
+import { renderDiagrams } from '@/markdown/diagrams';
 import { useNoteStore } from '@/stores/note';
 import { useNotesStore } from '@/stores/notes';
 import { useStylesStore } from '@/stores/styles';
@@ -22,6 +24,18 @@ const stylesStore = useStylesStore();
 
 const element = useTemplateRef('element');
 const html = computed(() => renderMarkdown(props.content, { noteLink, sourceLines: true }));
+
+const { theme } = useTheme();
+const darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
+const systemDark = ref(darkScheme.matches);
+const updateSystemDark = (event) => (systemDark.value = event.matches);
+darkScheme.addEventListener('change', updateSystemDark);
+const dark = computed(() => theme.value === 'dark' || (theme.value === 'system' && systemDark.value));
+
+watchPostEffect(() => {
+    html.value;
+    renderDiagrams(element.value, { dark: dark.value });
+});
 
 function noteLink(number) {
     const note = notesStore.findByNumber(number);
@@ -56,6 +70,7 @@ watchEffect(() => {
 defineExpose({ element });
 
 onUnmounted(() => {
+    darkScheme.removeEventListener('change', updateSystemDark);
     document.adoptedStyleSheets = document.adoptedStyleSheets.filter((adopted) => adopted !== sheet);
 });
 </script>

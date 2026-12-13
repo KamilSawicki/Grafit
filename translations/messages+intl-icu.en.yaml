@@ -62,6 +62,8 @@ note:
         confirm: Delete
         message: '{subnotes, plural, =0 {The note “{title}” will be deleted.} one {The note “{title}” and its # subnote will be deleted.} other {The note “{title}” and its # subnotes will be deleted.}}'
         title: Delete note?
+    diagram:
+        error: The diagram could not be drawn.
     editor_label: Note content
     export:
         anonymous: Anonymous export

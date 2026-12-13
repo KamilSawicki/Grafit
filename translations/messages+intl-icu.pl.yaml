@@ -62,6 +62,8 @@ note:
         confirm: Usuń
         message: '{subnotes, plural, =0 {Notatka „{title}” zostanie usunięta.} one {Notatka „{title}” i # podnotatka zostaną usunięte.} few {Notatka „{title}” i # podnotatki zostaną usunięte.} many {Notatka „{title}” i # podnotatek zostaną usunięte.} other {Notatka „{title}” i # podnotatki zostaną usunięte.}}'
         title: Usunąć notatkę?
+    diagram:
+        error: Nie udało się narysować diagramu.
     editor_label: Treść notatki
     export:
         anonymous: Eksport anonimowy

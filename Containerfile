@@ -15,6 +15,7 @@ RUN install-php-extensions \
         intl \
         mbstring \
         pdo_pgsql \
+        sockets \
     && rm /usr/local/bin/install-php-extensions \
     && apk add --no-cache tini chromium
 

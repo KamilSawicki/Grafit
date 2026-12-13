@@ -119,6 +119,22 @@ SELECT title, updated_at FROM notes WHERE parent_id IS NULL ORDER BY title;
 
 Obsługiwane języki to m.in. `bash`, `css`, `diff`, `dockerfile`, `go`, `html`, `ini`, `java`, `js`, `json`, `kotlin`, `markdown`, `php`, `python`, `rust`, `scss`, `sql`, `ts`, `twig`, `xml` i `yaml`. Blok bez języka zostaje zwykłym tekstem.
 
+## Diagram
+
+Blok z językiem `mermaid` rysuje diagram [Mermaid](https://mermaid.js.org) (schemat blokowy, sekwencji, Gantta i inne) w podglądzie, PDF i udostępnionych linkach. Błąd w składni diagramu pokazuje komunikat w jego miejscu.
+
+````markdown
+```mermaid
+flowchart LR
+    Pomysł --> Notatka --> Gotowe
+```
+````
+
+```mermaid
+flowchart LR
+    Pomysł --> Notatka --> Gotowe
+```
+
 ## Dane wrażliwe
 
 ```markdown

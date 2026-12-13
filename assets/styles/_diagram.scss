@@ -1,0 +1,29 @@
+.diagram {
+    margin: 1em 0;
+    overflow-x: auto;
+    text-align: center;
+    break-inside: avoid;
+
+    > pre {
+        text-align: left;
+    }
+
+    svg {
+        max-width: 100%;
+        height: auto;
+    }
+
+    &--error {
+        padding: 10px 12px;
+        border: 1px solid var(--color-danger);
+        border-radius: 6px;
+        background: var(--color-danger-bg);
+        color: var(--color-danger);
+        text-align: left;
+
+        > pre {
+            margin: 6px 0 0;
+            white-space: pre-wrap;
+        }
+    }
+}
