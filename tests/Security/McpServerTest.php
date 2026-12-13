@@ -65,9 +65,9 @@ final class McpServerTest extends WebTestCase
 
         $tools = $this->call('tools/list')['result']['tools'];
 
-        self::assertSame(['list_notes', 'read_note', 'search_notes', 'update_note'], $this->sorted(array_column($tools, 'name')));
+        self::assertSame(['create_note', 'list_notes', 'read_note', 'search_notes', 'update_note'], $this->sorted(array_column($tools, 'name')));
         foreach ($tools as $tool) {
-            self::assertSame($tool['name'] !== 'update_note', $tool['annotations']['readOnlyHint']);
+            self::assertSame(!\in_array($tool['name'], ['create_note', 'update_note'], true), $tool['annotations']['readOnlyHint']);
         }
     }
 
@@ -149,6 +149,58 @@ final class McpServerTest extends WebTestCase
         $this->browser->jsonRequest('GET', "/api/note/$id");
         $versions = json_decode((string) $this->browser->getResponse()->getContent(), true)['versions'];
         self::assertSame(['Claude', 'Claude', 'Name of mcp-owner'], array_column($versions, 'authorName'));
+    }
+
+    public function testCreatesNotes(): void
+    {
+        $owner = $this->createUser('mcp-owner');
+        $this->browser->loginUser($owner);
+        $this->createNote('Projects', 'Plan');
+        $client = $this->connect($owner);
+
+        $created = $this->tool('create_note', ['title' => ' Router ', 'content' => 'Password: #[hidden](s3cr3t)(router password)']);
+        self::assertSame('N-2', $created['key']);
+        self::assertSame('Router', $created['title']);
+        self::assertNull($created['parent']);
+        self::assertSame('full', $created['access']);
+        self::assertSame(['router password'], array_values($created['hidden']));
+        self::assertStringNotContainsString('s3cr3t', json_encode($created));
+
+        $child = $this->tool('create_note', ['title' => 'Milestones', 'parent' => 'N-1']);
+        self::assertSame(['key' => 'N-3', 'title' => 'Milestones', 'parent' => 'N-1', 'access' => 'full'], array_intersect_key($child, array_flip(['key', 'title', 'parent', 'access'])));
+        self::assertSame('', $child['content']);
+        self::assertSame(['N-3'], $this->tool('read_note', ['key' => 'N-1'])['children']);
+
+        $this->em->clear();
+        $note = $this->em->getRepository(Note::class)->findOneBy(['user' => $owner->getId(), 'number' => 2]);
+        self::assertSame('Password: #[hidden](s3cr3t)(router password)', $note->content);
+        self::assertSame($client, $note->createdBy);
+        $revisions = $this->em->getRepository(NoteRevision::class)->findBy(['note' => $note]);
+        self::assertSame([$note->content], array_column($revisions, 'content'));
+        self::assertSame([$client], array_column($revisions, 'createdBy'));
+    }
+
+    public function testRejectsInvalidNewNotes(): void
+    {
+        $owner = $this->createUser('mcp-owner');
+        $this->browser->loginUser($owner);
+        $this->createNote('Read only', 'Keep me', aiAccess: 'read');
+        $this->createNote('Diary', 'Private', aiAccess: 'deny');
+        $this->connect($owner);
+
+        $errors = [
+            'Note N-1 is read-only for the AI agent.' => ['title' => 'Child', 'parent' => 'N-1'],
+            'Note N-2 does not exist or is not available to the AI agent.' => ['title' => 'Child', 'parent' => 'N-2'],
+            'The title must have between 1 and 255 characters.' => ['title' => '   '],
+        ];
+        foreach ($errors as $message => $arguments) {
+            $result = $this->call('tools/call', ['name' => 'create_note', 'arguments' => $arguments])['result'];
+            self::assertTrue($result['isError']);
+            self::assertSame($message, $result['content'][0]['text']);
+        }
+
+        $this->em->clear();
+        self::assertCount(2, $this->em->getRepository(Note::class)->findBy(['user' => $owner->getId()]));
     }
 
     public function testRejectsUpdatesOfUnavailableNotes(): void

@@ -98,6 +98,39 @@ final class NoteTools
     /**
      * @return array<string, mixed>
      */
+    #[McpTool(name: 'create_note', title: 'Create note', description: 'Creates a new note with access mode "full", at the top level or as a sub-note of a note with access mode "full". Sensitive data can be written as #[hidden](value)(description). Saves the first version of the note. Returns the note as read_note does.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false))]
+    public function createNote(
+        #[Schema(description: 'Title of the note.', minLength: 1, maxLength: 255)]
+        string $title,
+        #[Schema(description: 'Markdown content of the note.')]
+        string $content = '',
+        #[Schema(description: 'Key of the parent note, e.g. N-12; omit to create a top-level note.', pattern: '^N-[0-9]+$')]
+        ?string $parent = null,
+    ): array {
+        $note = new Note();
+        $note->user = $this->user();
+        $note->title = $this->validTitle($title);
+        $note->content = $content;
+
+        if ($parent !== null) {
+            $note->parent = $this->findVisible($parent) ?? throw new ToolCallException(\sprintf('Note %s does not exist or is not available to the AI agent.', $parent));
+
+            if ($note->parent->aiAccess !== AiAccess::Full) {
+                throw new ToolCallException(\sprintf('Note %s is read-only for the AI agent.', $parent));
+            }
+        }
+
+        $note->hash = $note->contentHash();
+        $this->em->persist($note);
+        $this->addRevision($note);
+        $this->em->flush();
+
+        return $this->readNote($note->key());
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
     #[McpTool(name: 'update_note', title: 'Update note', description: 'Replaces the title and/or the whole Markdown content of a note with access mode "full". Send the content in the form read_note returned it: each placeholder of sensitive data left in place keeps its value, a removed placeholder deletes that value. New sensitive data can be written as #[hidden](value)(description). Every call saves a new version of the note. Pass the version read_note returned so that the update is refused if the note was changed in the meantime. Returns the note as read_note does.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
     public function updateNote(
         #[Schema(description: 'Note key, e.g. N-12.', pattern: '^N-[0-9]+$')]
@@ -121,11 +154,7 @@ final class NoteTools
             throw $this->conflict($key);
         }
         if ($title !== null) {
-            $title = trim($title);
-            if ($title === '' || mb_strlen($title) > 255) {
-                throw new ToolCallException('The title must have between 1 and 255 characters.');
-            }
-            $note->title = $title;
+            $note->title = $this->validTitle($title);
         }
         if ($content !== null) {
             $note->content = $this->anonymizer->deanonymize($content, $note->content);
@@ -133,11 +162,7 @@ final class NoteTools
         }
 
         $note->hash = $note->contentHash();
-        $revision = new NoteRevision();
-        $revision->note = $note;
-        $revision->content = $note->content;
-        $revision->css = $note->css;
-        $this->em->persist($revision);
+        $this->addRevision($note);
 
         try {
             $this->em->flush();
@@ -146,6 +171,26 @@ final class NoteTools
         }
 
         return $this->readNote($key);
+    }
+
+    private function validTitle(string $title): string
+    {
+        $title = trim($title);
+
+        if ($title === '' || mb_strlen($title) > 255) {
+            throw new ToolCallException('The title must have between 1 and 255 characters.');
+        }
+
+        return $title;
+    }
+
+    private function addRevision(Note $note): void
+    {
+        $revision = new NoteRevision();
+        $revision->note = $note;
+        $revision->content = $note->content;
+        $revision->css = $note->css;
+        $this->em->persist($revision);
     }
 
     /**
