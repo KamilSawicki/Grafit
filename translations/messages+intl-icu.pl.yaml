@@ -267,10 +267,15 @@ setup:
 share:
     active: Aktywne linki
     button: Udostępnij
+    censoring:
+        hidden: Dane wrażliwe ukryte
+        hidden_hint: Odbiorca widzi tylko ich opis.
+        visible: Dane wrażliwe widoczne
+        visible_hint: Odbiorca widzi ich wartości.
     close: Zamknij
     copied: Skopiowano
     create: Utwórz link
-    description: Każdy, kto ma link, może zobaczyć notatkę bez logowania. Dane wrażliwe nigdy do niego nie trafiają; zamiast nich widać ich opis.
+    description: Każdy, kto ma link, może zobaczyć notatkę bez logowania. Powyżej wybierasz, czy odbiorca zobaczy wartości danych wrażliwych, czy tylko ich opis.
     empty: Notatka nie ma aktywnych linków.
     errors:
         copy: Nie udało się skopiować linku.

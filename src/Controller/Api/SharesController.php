@@ -35,7 +35,7 @@ final class SharesController extends AbstractController
     #[Route('', methods: ['POST'])]
     public function create(Note $note, #[MapRequestPayload] CreateSharePayload $payload): JsonResponse
     {
-        $share = $this->sharing->create($note, $payload->mode, $payload->expiresInDays, $payload->pinVersion);
+        $share = $this->sharing->create($note, $payload->mode, $payload->expiresInDays, $payload->pinVersion, $payload->censored);
 
         return $this->json($this->present($share), 201);
     }
@@ -63,6 +63,7 @@ final class SharesController extends AbstractController
             'id' => (string) $share->id,
             'mode' => $share->mode->value,
             'pinned' => $share->revision !== null,
+            'censored' => $share->censored,
             'createdAt' => $share->createdAt->format(\DATE_ATOM),
             'expiresAt' => $share->expiresAt?->format(\DATE_ATOM),
             'urls' => ['page' => $url('html'), 'pdf' => $url('pdf'), 'md' => $url('md')],

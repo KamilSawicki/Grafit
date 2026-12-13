@@ -30,6 +30,9 @@ class Share
     #[ORM\Column(enumType: ShareMode::class)]
     public ShareMode $mode;
 
+    #[ORM\Column(options: ['default' => true])]
+    public bool $censored = true;
+
     #[ORM\Column(nullable: true)]
     public ?\DateTimeImmutable $expiresAt = null;
 

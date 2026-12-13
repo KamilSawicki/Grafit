@@ -46,6 +46,7 @@ final class ShareTest extends WebTestCase
         $share = $this->json();
         self::assertSame('anonymous', $share['mode']);
         self::assertFalse($share['pinned']);
+        self::assertTrue($share['censored']);
         self::assertMatchesRegularExpression('#^http://localhost/s/[A-Za-z0-9_-]{43}$#', $share['urls']['page']);
         self::assertSame($share['urls']['page'].'.pdf', $share['urls']['pdf']);
         self::assertSame($share['urls']['page'].'.md', $share['urls']['md']);
@@ -71,7 +72,7 @@ final class ShareTest extends WebTestCase
         self::assertResponseStatusCodeSame(404);
     }
 
-    public function testSharedPageIsPublicAndAlwaysCensored(): void
+    public function testSharedPageIsPublicAndCensoredByDefault(): void
     {
         $this->login('share-owner');
         $noteId = $this->createNote();
@@ -107,6 +108,31 @@ final class ShareTest extends WebTestCase
 
         $this->client->request('GET', '/s/'.str_repeat('a', 43));
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testShareCanShowSensitiveData(): void
+    {
+        $this->login('share-owner');
+        $noteId = $this->createNote();
+        $this->client->jsonRequest('POST', "/api/note/$noteId/shares", ['mode' => 'anonymous', 'censored' => false]);
+        self::assertResponseStatusCodeSame(201);
+        $share = $this->json();
+        self::assertFalse($share['censored']);
+        $this->client->getCookieJar()->clear();
+
+        $this->client->request('GET', $share['urls']['page']);
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('.print__header');
+        $data = $this->printData();
+        self::assertFalse($data['censored']);
+        self::assertSame(self::CONTENT, $data['content']);
+
+        $this->client->request('GET', $share['urls']['md']);
+        self::assertSame(self::CONTENT, $this->client->getResponse()->getContent());
+
+        $this->client->request('GET', $share['urls']['pdf']);
+        self::assertResponseIsSuccessful();
+        self::assertStringContainsString('censored=0', (string) $this->client->getResponse()->getContent());
     }
 
     public function testExpiredShareIsNotFound(): void

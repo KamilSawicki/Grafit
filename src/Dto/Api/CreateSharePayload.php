@@ -14,5 +14,6 @@ readonly class CreateSharePayload
         #[Assert\Choice(choices: [1, 7, 30])]
         public ?int $expiresInDays = 7,
         public bool $pinVersion = false,
+        public bool $censored = true,
     ) {}
 }

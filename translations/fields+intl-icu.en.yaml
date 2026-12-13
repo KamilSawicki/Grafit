@@ -27,6 +27,8 @@ setup:
     language:
         label: Language
 share:
+    censoring:
+        label: Sensitive data
     expiry:
         label: Valid for
     mode:

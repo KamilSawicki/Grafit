@@ -23,7 +23,7 @@ class NoteSharing
         private readonly CacheInterface $cache,
     ) {}
 
-    public function create(Note $note, ShareMode $mode, ?int $expiresInDays, bool $pinVersion): Share
+    public function create(Note $note, ShareMode $mode, ?int $expiresInDays, bool $pinVersion, bool $censored): Share
     {
         $now = new \DateTimeImmutable();
 
@@ -31,6 +31,7 @@ class NoteSharing
         $share->token = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');
         $share->note = $note;
         $share->mode = $mode;
+        $share->censored = $censored;
         $share->createdAt = $now;
         $share->expiresAt = $expiresInDays === null ? null : $now->modify("+$expiresInDays days");
         $share->revision = $pinVersion
@@ -66,7 +67,7 @@ class NoteSharing
      */
     public function printData(Share $share): array
     {
-        return $this->printData->for($share->note, $share->mode === ShareMode::Anonymous, true, $share->revision);
+        return $this->printData->for($share->note, $share->mode === ShareMode::Anonymous, $share->censored, $share->revision);
     }
 
     /**
@@ -80,7 +81,7 @@ class NoteSharing
             $beforeRender();
             $item->expiresAfter(self::PDF_CACHE_LIFETIME);
 
-            $path = $this->exporter->export($share->note, $share->mode === ShareMode::Anonymous, true, $share->revision);
+            $path = $this->exporter->export($share->note, $share->mode === ShareMode::Anonymous, $share->censored, $share->revision);
 
             try {
                 return (string) file_get_contents($path);

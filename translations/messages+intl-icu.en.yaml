@@ -267,10 +267,15 @@ setup:
 share:
     active: Active links
     button: Share
+    censoring:
+        hidden: Sensitive data hidden
+        hidden_hint: The recipient sees only their description.
+        visible: Sensitive data visible
+        visible_hint: The recipient sees their values.
     close: Close
     copied: Copied
     create: Create link
-    description: Anyone with the link can view the note without signing in. Sensitive data never reaches them; it is replaced with its description.
+    description: Anyone with the link can view the note without signing in. Choose above whether the recipient sees the values of sensitive data or only their description.
     empty: The note has no active links.
     errors:
         copy: Could not copy the link.

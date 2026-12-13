@@ -27,6 +27,8 @@ setup:
     language:
         label: Język
 share:
+    censoring:
+        label: Dane wrażliwe
     expiry:
         label: Ważność
     mode:
