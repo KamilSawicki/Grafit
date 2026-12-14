@@ -13,6 +13,7 @@ use App\Service\AssistantException;
 use App\Service\NoteAssistant;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpKernel\Attribute\MapRequestPayload;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Security\Http\Attribute\IsGranted;
@@ -35,9 +36,10 @@ final class ChatController extends AbstractController
     }
 
     #[Route('', methods: ['POST'])]
-    public function ask(Note $note, #[MapRequestPayload] ChatPayload $payload): JsonResponse
+    public function ask(Request $request, Note $note, #[MapRequestPayload] ChatPayload $payload): JsonResponse
     {
         $this->denyHiddenNote($note);
+        $request->getSession()->save();
 
         try {
             $messages = $this->assistant->ask($note, trim($payload->message));

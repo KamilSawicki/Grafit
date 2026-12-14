@@ -171,6 +171,28 @@ final class ChatControllerTest extends WebTestCase
         self::assertSame(['Hej', 'OK'], array_column($this->json(), 'content'));
     }
 
+    public function testSessionIsClosedWhileModelAnswers(): void
+    {
+        $user = $this->login('chat-owner');
+        $this->saveKey($user, AiProvider::Gemini, 'gemini-3.5-flash', 'own-key');
+        $noteId = $this->createNote('Plan', 'Treść');
+
+        $sessionStarted = null;
+        FakeAiPlatformFactory::$script = static function () use (&$sessionStarted): string {
+            $sessionStarted = self::getContainer()->get('request_stack')->getMainRequest()->getSession()->isStarted();
+
+            return 'OK';
+        };
+
+        $this->client->jsonRequest('POST', "/api/note/$noteId/chat", ['message' => 'Hej']);
+        self::assertResponseIsSuccessful();
+        self::assertFalse($sessionStarted);
+
+        $this->client->jsonRequest('GET', "/api/note/$noteId/chat");
+        self::assertResponseIsSuccessful();
+        self::assertSame(['Hej', 'OK'], array_column($this->json(), 'content'));
+    }
+
     private function saveKey(?User $owner, AiProvider $provider, string $model, string $apiKey): void
     {
         static::getContainer()->get(AiKeys::class)->save($owner, $provider, $model, $apiKey);
