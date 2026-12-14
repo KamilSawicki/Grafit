@@ -81,13 +81,13 @@ export const useAssistantStore = defineStore('assistant', () => {
 
             const { data } = await api.post(`/note/${noteId}/chat`, { message });
 
-            current.messages = [...current.messages.filter((item) => item !== draft), ...data.messages];
+            current.messages = [...current.messages.filter((item) => item.id !== draft.id), ...data.messages];
 
             await noteStore.sync().catch(() => {});
 
             return true;
         } catch (error) {
-            current.messages = current.messages.filter((item) => item !== draft);
+            current.messages = current.messages.filter((item) => item.id !== draft.id);
             current.error = error.response?.status === 404 ? 'unavailable' : (error.response?.data?.error ?? 'failed');
 
             return false;

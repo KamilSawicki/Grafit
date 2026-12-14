@@ -205,7 +205,7 @@ async function clear() {
         gap: 12px;
         min-height: 120px;
         margin: 0;
-        padding: 0;
+        padding: 0 8px 0 0;
         overflow: auto;
         list-style: none;
     }
