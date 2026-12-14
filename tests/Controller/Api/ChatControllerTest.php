@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller\Api;
 
+use App\Ai\AiPlatformFactory;
 use App\Entity\AiKey;
 use App\Entity\Note;
 use App\Entity\NoteRevision;
@@ -17,9 +18,13 @@ use Symfony\AI\Platform\Result\ToolCall;
 use Symfony\AI\Platform\Result\ToolCallResult;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\HttpClient\Exception\TransportException;
 
 final class ChatControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
+
     private const array LOGINS = ['chat-owner', 'chat-other'];
     private const string CONTENT = "# Plan\n\nPIN: #[hidden](1234)(PIN karty)";
 
@@ -191,6 +196,50 @@ final class ChatControllerTest extends WebTestCase
         $this->client->jsonRequest('GET', "/api/note/$noteId/chat");
         self::assertResponseIsSuccessful();
         self::assertSame(['Hej', 'OK'], array_column($this->json(), 'content'));
+    }
+
+    public function testAssistantStopsAtDeadline(): void
+    {
+        $user = $this->login('chat-owner');
+        $this->saveKey($user, AiProvider::Gemini, 'gemini-3.5-flash', 'own-key');
+        $noteId = $this->createNote('Plan', 'Treść');
+        $clock = self::mockTime();
+
+        FakeAiPlatformFactory::$script = static function () use ($clock): ToolCallResult {
+            $clock->sleep(50);
+
+            return new ToolCallResult([new ToolCall('call-'.\count(FakeAiPlatformFactory::$calls), 'list_notes', [])]);
+        };
+
+        $this->client->jsonRequest('POST', "/api/note/$noteId/chat", ['message' => 'Szukaj bez końca']);
+        self::assertResponseStatusCodeSame(504);
+        self::assertSame('timeout', $this->json()['error']);
+        self::assertCount(3, FakeAiPlatformFactory::$calls);
+
+        $this->client->jsonRequest('GET', "/api/note/$noteId/chat");
+        self::assertSame([], $this->json());
+    }
+
+    public function testProviderTimeoutsAreReportedApartFromNetworkFailures(): void
+    {
+        $user = $this->login('chat-owner');
+        $this->saveKey($user, AiProvider::Gemini, 'gemini-3.5-flash', 'own-key');
+        $noteId = $this->createNote('Plan', 'Treść');
+        $clock = self::mockTime();
+
+        FakeAiPlatformFactory::$script = static function () use ($clock): never {
+            $clock->sleep(AiPlatformFactory::IDLE_TIMEOUT);
+
+            throw new TransportException('Idle timeout reached for "https://example.com".');
+        };
+        $this->client->jsonRequest('POST', "/api/note/$noteId/chat", ['message' => 'Hej']);
+        self::assertResponseStatusCodeSame(504);
+        self::assertSame('timeout', $this->json()['error']);
+
+        FakeAiPlatformFactory::$script = static fn () => throw new TransportException('Could not resolve host: example.com');
+        $this->client->jsonRequest('POST', "/api/note/$noteId/chat", ['message' => 'Hej']);
+        self::assertResponseStatusCodeSame(502);
+        self::assertSame('failed', $this->json()['error']);
     }
 
     private function saveKey(?User $owner, AiProvider $provider, string $model, string $apiKey): void

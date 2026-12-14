@@ -47,6 +47,7 @@ final class ChatController extends AbstractController
             return $this->json(['error' => $exception->reason], match ($exception->reason) {
                 AssistantException::NO_KEY => 409,
                 AssistantException::RATE_LIMIT => 429,
+                AssistantException::TIMEOUT => 504,
                 default => 502,
             });
         }

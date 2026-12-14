@@ -14,6 +14,7 @@ chat:
         load: The conversation could not be loaded.
         no_key: There is no API key. Add one in the settings.
         rate_limit: The provider rate limit was exceeded. Try again in a moment.
+        timeout: The assistant ran out of time. Try again or split the request into smaller parts.
         unavailable: This note is hidden from AI.
     input:
         label: Message to the assistant

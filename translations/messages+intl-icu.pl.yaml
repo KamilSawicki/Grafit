@@ -14,6 +14,7 @@ chat:
         load: Nie udało się wczytać rozmowy.
         no_key: Brak klucza API. Dodaj go w ustawieniach.
         rate_limit: Przekroczono limit zapytań u dostawcy. Spróbuj za chwilę.
+        timeout: Asystent nie zdążył odpowiedzieć. Spróbuj ponownie lub podziel prośbę na mniejsze części.
         unavailable: Ta notatka jest ukryta przed AI.
     input:
         label: Wiadomość do asystenta

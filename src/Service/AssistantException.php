@@ -10,6 +10,7 @@ final class AssistantException extends \RuntimeException
     public const string NO_KEY = 'no_key';
     public const string INVALID_KEY = 'invalid_key';
     public const string RATE_LIMIT = 'rate_limit';
+    public const string TIMEOUT = 'timeout';
     public const string FAILED = 'failed';
 
     public function __construct(

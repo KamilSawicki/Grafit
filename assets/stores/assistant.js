@@ -3,6 +3,14 @@ import { defineStore } from 'pinia';
 import api from '@/api/client';
 import { useNoteStore } from '@/stores/note';
 
+function chatError(response) {
+    if (response?.status === 404) {
+        return 'unavailable';
+    }
+
+    return response?.data?.error ?? (response?.status === 504 ? 'timeout' : 'failed');
+}
+
 export const useAssistantStore = defineStore('assistant', () => {
     const noteStore = useNoteStore();
 
@@ -88,7 +96,7 @@ export const useAssistantStore = defineStore('assistant', () => {
             return true;
         } catch (error) {
             current.messages = current.messages.filter((item) => item.id !== draft.id);
-            current.error = error.response?.status === 404 ? 'unavailable' : (error.response?.data?.error ?? 'failed');
+            current.error = chatError(error.response);
 
             return false;
         } finally {

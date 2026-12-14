@@ -15,6 +15,7 @@ use App\Mcp\NoteTools;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\AI\Agent\Agent;
+use Symfony\AI\Agent\Execution\Update\Progress;
 use Symfony\AI\Agent\Toolbox\FaultTolerantToolbox;
 use Symfony\AI\Agent\Toolbox\Toolbox;
 use Symfony\AI\Platform\Exception\AuthenticationException;
@@ -22,12 +23,15 @@ use Symfony\AI\Platform\Exception\RateLimitExceededException;
 use Symfony\AI\Platform\Message\Message;
 use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\Component\Clock\ClockInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
 final class NoteAssistant
 {
     private const int HISTORY_LIMIT = 40;
-    private const int MAX_TOOL_CALLS = 25;
-    private const int TIME_LIMIT = 300;
+    private const int MAX_TOOL_CALLS = 10;
+    private const int DEADLINE = 120;
+    /** Wall time with Zend Max Execution Timers: the deadline plus the last request to the provider. */
+    private const int TIME_LIMIT = self::DEADLINE + AiPlatformFactory::MAX_DURATION + 10;
     private const int NOTE_CONTEXT_LIMIT = 30000;
 
     public function __construct(
@@ -100,16 +104,31 @@ final class NoteAssistant
 
         set_time_limit(self::TIME_LIMIT);
 
+        $started = $this->clock->now();
+        $timedOut = false;
+
+        $execution = $agent->call($messages);
+        $execution->onProgress(function (Progress $progress) use ($execution, $started, &$timedOut): void {
+            if ($this->elapsed($started) >= self::DEADLINE) {
+                $timedOut = true;
+                $execution->cancel();
+            }
+        });
+
         try {
             $answer = $this->auditAuthor->actingAs(
                 AuditAuthor::assistant($key->model),
-                static fn () => $agent->call($messages)->getContent(),
+                static fn () => $execution->getContent(),
             );
         } catch (AuthenticationException $exception) {
             throw new AssistantException(AssistantException::INVALID_KEY, $exception);
         } catch (RateLimitExceededException $exception) {
             throw new AssistantException(AssistantException::RATE_LIMIT, $exception);
         } catch (\Throwable $exception) {
+            if ($timedOut || $this->isHttpTimeout($exception, $started)) {
+                throw new AssistantException(AssistantException::TIMEOUT, $exception);
+            }
+
             $this->logger->error('The AI assistant failed: {message}', ['message' => $exception->getMessage(), 'exception' => $exception]);
 
             throw new AssistantException(AssistantException::FAILED, $exception);
@@ -121,6 +140,25 @@ final class NoteAssistant
         $this->em->flush();
 
         return [$asked, $answered];
+    }
+
+    private function elapsed(\DateTimeImmutable $since): float
+    {
+        return (float) $this->clock->now()->format('U.u') - (float) $since->format('U.u');
+    }
+
+    /**
+     * A request to the provider stopped by the limits of AiPlatformFactory, unlike a quick network failure.
+     */
+    private function isHttpTimeout(\Throwable $exception, \DateTimeImmutable $started): bool
+    {
+        for ($cause = $exception; $cause !== null; $cause = $cause->getPrevious()) {
+            if ($cause instanceof TransportExceptionInterface) {
+                return $this->elapsed($started) >= AiPlatformFactory::IDLE_TIMEOUT;
+            }
+        }
+
+        return false;
     }
 
     private function message(Note $note, ChatRole $role, string $content): ChatMessage
