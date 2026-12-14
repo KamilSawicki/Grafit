@@ -13,6 +13,7 @@ use App\Enum\AiAccess;
 use App\Enum\ChatRole;
 use App\Mcp\NoteTools;
 use Doctrine\ORM\EntityManagerInterface;
+use Monolog\Attribute\WithMonologChannel;
 use Psr\Log\LoggerInterface;
 use Symfony\AI\Agent\Agent;
 use Symfony\AI\Agent\Execution\Update\Progress;
@@ -25,6 +26,7 @@ use Symfony\AI\Platform\Message\MessageBag;
 use Symfony\Component\Clock\ClockInterface;
 use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 
+#[WithMonologChannel('ai')]
 final class NoteAssistant
 {
     private const int HISTORY_LIMIT = 40;
@@ -106,9 +108,16 @@ final class NoteAssistant
 
         $started = $this->clock->now();
         $timedOut = false;
+        $run = ['provider' => $key->provider->value, 'model' => $key->model, 'tools' => [], 'requested_at' => []];
 
         $execution = $agent->call($messages);
-        $execution->onProgress(function (Progress $progress) use ($execution, $started, &$timedOut): void {
+        $execution->onProgress(function (Progress $progress) use ($execution, $started, &$timedOut, &$run): void {
+            match ($progress->getStage()) {
+                Progress::STAGE_MODEL_REQUEST => $run['requested_at'][] = $this->elapsed($started),
+                Progress::STAGE_TOOL_CALL => $run['tools'][] = $progress->getPayload()->getName(),
+                default => null,
+            };
+
             if ($this->elapsed($started) >= self::DEADLINE) {
                 $timedOut = true;
                 $execution->cancel();
@@ -121,18 +130,26 @@ final class NoteAssistant
                 static fn () => $execution->getContent(),
             );
         } catch (AuthenticationException $exception) {
+            $this->logger->warning('The AI provider rejected the API key.', $this->context($run, $started));
+
             throw new AssistantException(AssistantException::INVALID_KEY, $exception);
         } catch (RateLimitExceededException $exception) {
+            $this->logger->warning('The AI provider rate limit was exceeded.', $this->context($run, $started));
+
             throw new AssistantException(AssistantException::RATE_LIMIT, $exception);
         } catch (\Throwable $exception) {
             if ($timedOut || $this->isHttpTimeout($exception, $started)) {
+                $this->logger->warning('The AI assistant ran out of time.', $this->context($run, $started));
+
                 throw new AssistantException(AssistantException::TIMEOUT, $exception);
             }
 
-            $this->logger->error('The AI assistant failed: {message}', ['message' => $exception->getMessage(), 'exception' => $exception]);
+            $this->logger->error('The AI assistant failed: {message}', [...$this->context($run, $started), 'message' => $exception->getMessage(), 'exception' => $exception]);
 
             throw new AssistantException(AssistantException::FAILED, $exception);
         }
+
+        $this->logger->info('The AI assistant answered.', $this->context($run, $started));
 
         $asked = $this->message($note, ChatRole::User, $question);
         $answered = $this->message($note, ChatRole::Assistant, \is_string($answer) ? trim($answer) : '');
@@ -140,6 +157,25 @@ final class NoteAssistant
         $this->em->flush();
 
         return [$asked, $answered];
+    }
+
+    /**
+     * @param array{provider: string, model: string, tools: list<string>, requested_at: list<float>} $run
+     *
+     * @return array<string, mixed> what the run took, without the content of the conversation
+     */
+    private function context(array $run, \DateTimeImmutable $started): array
+    {
+        $elapsed = $this->elapsed($started);
+        $ends = $run['requested_at'] === [] ? [] : [...\array_slice($run['requested_at'], 1), $elapsed];
+
+        return [
+            'provider' => $run['provider'],
+            'model' => $run['model'],
+            'model_requests_ms' => array_map(static fn (float $start, float $end) => (int) round(($end - $start) * 1000), $run['requested_at'], $ends),
+            'tools' => $run['tools'],
+            'duration_ms' => (int) round($elapsed * 1000),
+        ];
     }
 
     private function elapsed(\DateTimeImmutable $since): float
