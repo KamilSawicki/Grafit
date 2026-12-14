@@ -142,20 +142,107 @@ final class NoteTools
         #[Schema(description: 'Note version returned by read_note; the update is refused if the note has changed since. Omit to update without checking.', minimum: 1)]
         ?int $version = null,
     ): array {
+        $note = $this->editableNote($key);
+
+        if ($title === null && $content === null) {
+            throw new ToolCallException('Provide a new title, new content or both.');
+        }
+
+        $this->checkVersion($note, $version);
+
+        if ($title !== null) {
+            $note->title = $this->validTitle($title);
+        }
+
+        $this->save($note, $content);
+
+        return $this->readNote($key);
+    }
+
+    /**
+     * @return array{key: string, title: string, version: int}
+     */
+    #[McpTool(name: 'append_to_note', title: 'Append to note', description: 'Adds text at the end of a note with access mode "full", on a new line, without sending the whole content: use it to add a line, a list item or a section. Placeholders of sensitive data in the text are kept, new sensitive data can be written as #[hidden](value)(description). Every call saves a new version of the note. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false))]
+    public function appendToNote(
+        #[Schema(description: 'Note key, e.g. N-12.', pattern: '^N-[0-9]+$')]
+        string $key,
+        #[Schema(description: 'Markdown text to add; start it with an empty line to begin a new paragraph.', minLength: 1)]
+        string $text,
+        #[Schema(description: 'Note version returned by read_note; the change is refused if the note has changed since. Omit to append without checking.', minimum: 1)]
+        ?int $version = null,
+    ): array {
+        $note = $this->editableNote($key);
+
+        if ($text === '') {
+            throw new ToolCallException('Provide the text to append.');
+        }
+
+        $this->checkVersion($note, $version);
+        $content = $this->anonymizer->anonymize($note->content)->content;
+        $this->save($note, $content === '' || str_ends_with($content, "\n") ? $content.$text : $content."\n".$text);
+
+        return $this->changed($note);
+    }
+
+    /**
+     * @return array{key: string, title: string, version: int}
+     */
+    #[McpTool(name: 'replace_in_note', title: 'Replace in note', description: 'Replaces one fragment of a note with access mode "full" without sending the whole content: use it to fix or change a word, a line or a paragraph. The fragment is matched exactly, including placeholders of sensitive data, and must occur in the content once; add surrounding text to make it unique. New sensitive data can be written as #[hidden](value)(description). Every call saves a new version of the note. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
+    public function replaceInNote(
+        #[Schema(description: 'Note key, e.g. N-12.', pattern: '^N-[0-9]+$')]
+        string $key,
+        #[Schema(description: 'Exact fragment of the content, as read_note returned it.', minLength: 1)]
+        string $find,
+        #[Schema(description: 'Text to put in place of the fragment; empty to delete it.')]
+        string $replace,
+        #[Schema(description: 'Note version returned by read_note; the change is refused if the note has changed since. Omit to replace without checking.', minimum: 1)]
+        ?int $version = null,
+    ): array {
+        $note = $this->editableNote($key);
+
+        if ($find === '') {
+            throw new ToolCallException('Provide the fragment to replace.');
+        }
+
+        $this->checkVersion($note, $version);
+        $content = $this->anonymizer->anonymize($note->content)->content;
+        $occurrences = substr_count($content, $find);
+
+        if ($occurrences !== 1) {
+            throw new ToolCallException($occurrences === 0
+                ? \sprintf('The fragment does not occur in note %s. Read the note and copy the fragment exactly.', $key)
+                : \sprintf('The fragment occurs %d times in note %s. Add surrounding text to make it unique.', $occurrences, $key));
+        }
+
+        $position = strpos($content, $find);
+        $this->save($note, substr_replace($content, $replace, $position, \strlen($find)));
+
+        return $this->changed($note);
+    }
+
+    private function editableNote(string $key): Note
+    {
         $note = $this->findVisible($key) ?? throw new ToolCallException(\sprintf('Note %s does not exist or is not available to the AI agent.', $key));
 
         if ($note->aiAccess !== AiAccess::Full) {
             throw new ToolCallException(\sprintf('Note %s is read-only for the AI agent.', $key));
         }
-        if ($title === null && $content === null) {
-            throw new ToolCallException('Provide a new title, new content or both.');
-        }
+
+        return $note;
+    }
+
+    private function checkVersion(Note $note, ?int $version): void
+    {
         if ($version !== null && $version !== $note->version) {
-            throw $this->conflict($key);
+            throw $this->conflict($note->key());
         }
-        if ($title !== null) {
-            $note->title = $this->validTitle($title);
-        }
+    }
+
+    /**
+     * Saves the note as a new version, with the content given in the anonymized form.
+     */
+    private function save(Note $note, ?string $content): void
+    {
         if ($content !== null) {
             $note->content = $this->anonymizer->deanonymize($content, $note->content);
             $note->autosave = false;
@@ -167,10 +254,16 @@ final class NoteTools
         try {
             $this->em->flush();
         } catch (OptimisticLockException) {
-            throw $this->conflict($key);
+            throw $this->conflict($note->key());
         }
+    }
 
-        return $this->readNote($key);
+    /**
+     * @return array{key: string, title: string, version: int}
+     */
+    private function changed(Note $note): array
+    {
+        return ['key' => $note->key(), 'title' => $note->title, 'version' => $note->version];
     }
 
     private function validTitle(string $title): string

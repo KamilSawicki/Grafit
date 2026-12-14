@@ -113,6 +113,31 @@ final class ChatControllerTest extends WebTestCase
         self::assertSame([], $this->json());
     }
 
+    public function testAssistantAppendsToNoteWithoutSendingItWhole(): void
+    {
+        $user = $this->login('chat-owner');
+        $this->saveKey($user, AiProvider::Gemini, 'gemini-3.5-flash', 'own-key');
+        $noteId = $this->createNote('Plan', self::CONTENT);
+
+        FakeAiPlatformFactory::$script = static function (array $input): ToolCallResult|string {
+            $last = end($input['messages']);
+            if ($last['role'] === 'tool') {
+                return 'Dopisałem datę: '.$last['content'];
+            }
+            self::assertStringContainsString('append_to_note', $input['messages'][0]['content']);
+
+            return new ToolCallResult([new ToolCall('call-1', 'append_to_note', ['key' => 'N-1', 'text' => '2026-12-14', 'version' => 1])]);
+        };
+
+        $this->client->jsonRequest('POST', "/api/note/$noteId/chat", ['message' => 'Dopisz datę na końcu']);
+        self::assertResponseIsSuccessful();
+        self::assertSame('Dopisałem datę: {"key":"N-1","title":"Plan","version":2}', $this->json()['messages'][1]['content']);
+        self::assertCount(2, FakeAiPlatformFactory::$calls);
+
+        $this->em->clear();
+        self::assertSame(self::CONTENT."\n2026-12-14", $this->em->find(Note::class, $noteId)->content);
+    }
+
     public function testToolsFollowAiAccessOfNotes(): void
     {
         $user = $this->login('chat-owner');

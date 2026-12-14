@@ -65,9 +65,9 @@ final class McpServerTest extends WebTestCase
 
         $tools = $this->call('tools/list')['result']['tools'];
 
-        self::assertSame(['create_note', 'list_notes', 'read_note', 'search_notes', 'update_note'], $this->sorted(array_column($tools, 'name')));
+        self::assertSame(['append_to_note', 'create_note', 'list_notes', 'read_note', 'replace_in_note', 'search_notes', 'update_note'], $this->sorted(array_column($tools, 'name')));
         foreach ($tools as $tool) {
-            self::assertSame(!\in_array($tool['name'], ['create_note', 'update_note'], true), $tool['annotations']['readOnlyHint']);
+            self::assertSame(!\in_array($tool['name'], ['append_to_note', 'create_note', 'replace_in_note', 'update_note'], true), $tool['annotations']['readOnlyHint']);
         }
     }
 
@@ -225,6 +225,69 @@ final class McpServerTest extends WebTestCase
 
         $this->em->clear();
         self::assertSame(['Keep me', 'Private', 'Steps'], array_column($this->em->getRepository(Note::class)->findBy(['user' => $owner->getId()], ['number' => 'ASC']), 'content'));
+    }
+
+    public function testAppendsAndReplacesFragmentsKeepingHiddenValues(): void
+    {
+        $owner = $this->createUser('mcp-owner');
+        $this->browser->loginUser($owner);
+        $id = $this->createNote('Router', "Password: #[hidden](s3cr3t)(router password)\nPIN: #[hidden](1234)(card PIN)");
+        $client = $this->connect($owner);
+        [$password, $pin] = array_keys($this->tool('read_note', ['key' => 'N-1'])['hidden']);
+
+        $appended = $this->tool('append_to_note', ['key' => 'N-1', 'text' => "Old PIN: $pin\nWi-Fi: #[hidden](wifi-pass)(Wi-Fi password)", 'version' => 1]);
+        self::assertSame(['key' => 'N-1', 'title' => 'Router', 'version' => 2], $appended);
+
+        $replaced = $this->tool('replace_in_note', ['key' => 'N-1', 'find' => "Password: $password\n", 'replace' => "Admin password: $password\n", 'version' => 2]);
+        self::assertSame(3, $replaced['version']);
+        $this->tool('replace_in_note', ['key' => 'N-1', 'find' => "PIN: $pin\nOld ", 'replace' => '']);
+
+        $this->em->clear();
+        $note = $this->em->find(Note::class, $id);
+        self::assertSame("Admin password: #[hidden](s3cr3t)(router password)\nPIN: #[hidden](1234)(card PIN)\nWi-Fi: #[hidden](wifi-pass)(Wi-Fi password)", $note->content);
+        self::assertSame(4, $note->version);
+        $revisions = $this->em->getRepository(NoteRevision::class)->findBy(['note' => $note], ['id' => 'ASC']);
+        self::assertCount(4, $revisions);
+        self::assertSame($note->content, end($revisions)->content);
+        self::assertSame($client, $note->updatedBy);
+
+        $this->tool('update_note', ['key' => 'N-1', 'content' => '']);
+        $this->tool('append_to_note', ['key' => 'N-1', 'text' => '- first']);
+        $this->tool('append_to_note', ['key' => 'N-1', 'text' => '- second']);
+        $this->em->clear();
+        self::assertSame("- first\n- second", $this->em->find(Note::class, $id)->content);
+    }
+
+    public function testRejectsInvalidFragmentEdits(): void
+    {
+        $owner = $this->createUser('mcp-owner');
+        $this->browser->loginUser($owner);
+        $this->createNote('Read only', 'Keep me', aiAccess: 'read');
+        $this->createNote('Diary', 'Private', aiAccess: 'deny');
+        $this->createNote('Plan', "- milk\n- bread\n- milk\nPIN: #[hidden](1234)(card PIN)");
+        $this->connect($owner);
+
+        $errors = [
+            ['append_to_note', 'Note N-1 is read-only for the AI agent.', ['key' => 'N-1', 'text' => 'More']],
+            ['replace_in_note', 'Note N-1 is read-only for the AI agent.', ['key' => 'N-1', 'find' => 'Keep', 'replace' => 'Drop']],
+            ['append_to_note', 'Note N-2 does not exist or is not available to the AI agent.', ['key' => 'N-2', 'text' => 'More']],
+            ['replace_in_note', 'Note N-2 does not exist or is not available to the AI agent.', ['key' => 'N-2', 'find' => 'Private', 'replace' => 'Public']],
+            ['append_to_note', 'Note N-3 has been changed in the meantime. Read it again and repeat the update.', ['key' => 'N-3', 'text' => 'More', 'version' => 7]],
+            ['replace_in_note', 'Note N-3 has been changed in the meantime. Read it again and repeat the update.', ['key' => 'N-3', 'find' => 'bread', 'replace' => 'rolls', 'version' => 7]],
+            ['replace_in_note', 'The fragment does not occur in note N-3. Read the note and copy the fragment exactly.', ['key' => 'N-3', 'find' => 'butter', 'replace' => 'jam']],
+            ['replace_in_note', 'The fragment does not occur in note N-3. Read the note and copy the fragment exactly.', ['key' => 'N-3', 'find' => '1234', 'replace' => '0000']],
+            ['replace_in_note', 'The fragment occurs 2 times in note N-3. Add surrounding text to make it unique.', ['key' => 'N-3', 'find' => '- milk', 'replace' => '- oat milk']],
+        ];
+        foreach ($errors as [$tool, $message, $arguments]) {
+            $result = $this->call('tools/call', ['name' => $tool, 'arguments' => $arguments])['result'];
+            self::assertTrue($result['isError'], $message);
+            self::assertSame($message, $result['content'][0]['text']);
+        }
+
+        $this->em->clear();
+        $notes = $this->em->getRepository(Note::class)->findBy(['user' => $owner->getId()], ['number' => 'ASC']);
+        self::assertSame(['Keep me', 'Private', "- milk\n- bread\n- milk\nPIN: #[hidden](1234)(card PIN)"], array_column($notes, 'content'));
+        self::assertSame([1, 1, 1], array_column($notes, 'version'));
     }
 
     public function testRevokedAccessTokenIsRejected(): void

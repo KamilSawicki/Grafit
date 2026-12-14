@@ -188,7 +188,8 @@ final class NoteAssistant
             Use the tools to list, search, read, create and update notes; notes are identified by keys such as N-12.
             Notes in access mode "read" cannot be changed, and notes the user has hidden from AI are not available.
             Each piece of sensitive data is replaced by a 32-character placeholder: do not guess the value and keep placeholders unchanged when you update a note.
-            Before updating a note, read it and pass the version you read. Change notes only when the user asks for it, and tell them what you changed.
+            For small changes use append_to_note to add text at the end and replace_in_note to change a fragment; send the whole content with update_note only to rewrite most of a note.
+            Pass the version of the note you know: the one above for this note, the one read_note returned for others. Change notes only when the user asks for it, and tell them what you changed.
             Reply in the language of the user's messages, in Markdown. Today is {$this->clock->now()->format('Y-m-d')}.
             PROMPT;
     }
