@@ -40,6 +40,8 @@ export const useNoteStore = defineStore('note', () => {
     );
 
     async function load(id) {
+        await flushAutosave();
+
         const { data } = await api.get(`/note/${id}`);
 
         cancelAutosave();

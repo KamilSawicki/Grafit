@@ -84,6 +84,7 @@ onMounted(() => window.addEventListener('keydown', onKeydown));
 onUnmounted(() => {
     window.removeEventListener('keydown', onKeydown);
     notesStore.select(null);
+    noteStore.flushAutosave();
     noteStore.clear();
 });
 </script>
