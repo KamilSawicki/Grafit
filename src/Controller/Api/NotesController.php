@@ -12,6 +12,7 @@ use App\Dto\Api\NoteDetails;
 use App\Dto\Api\NoteListItem;
 use App\Dto\Api\NoteVersion;
 use App\Dto\Api\RelatedNotePayload;
+use App\Dto\Api\RenameNotePayload;
 use App\Entity\Note;
 use App\Entity\NoteRevision;
 use App\Entity\OAuthClient;
@@ -147,6 +148,18 @@ class NotesController extends AbstractController
 
         $note->content = $payload->content;
         $note->autosave = true;
+        $this->em->flush();
+
+        return $this->json(['note' => $note->id, 'version' => $note->version]);
+    }
+
+    #[Route('/{id}/title', requirements: ['id' => '\d+'], methods: ['PUT'])]
+    public function rename(Note $note, #[MapRequestPayload] RenameNotePayload $payload): JsonResponse
+    {
+        $this->denyUnlessOwner($note);
+        $this->lockVersion($note, $payload->version);
+
+        $note->title = $payload->title;
         $this->em->flush();
 
         return $this->json(['note' => $note->id, 'version' => $note->version]);

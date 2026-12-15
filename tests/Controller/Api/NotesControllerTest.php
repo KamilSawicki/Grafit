@@ -264,6 +264,31 @@ final class NotesControllerTest extends WebTestCase
         self::assertFalse(json_decode((string) $client->getResponse()->getContent(), true)['autosave']);
     }
 
+    public function testRenameUpdatesOnlyTitleWithoutRevision(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->purge($em);
+        $client->loginUser($this->createUser($em, 'notes-test'));
+
+        $id = $this->createNote($client, 'Title', content: 'First');
+        $client->jsonRequest('PUT', "/api/note/$id/autosave", ['content' => 'Draft', 'version' => 1]);
+
+        $client->jsonRequest('PUT', "/api/note/$id/title", ['title' => 'Stale', 'version' => 1]);
+        self::assertResponseStatusCodeSame(409);
+
+        $client->jsonRequest('PUT', "/api/note/$id/title", ['title' => 'Renamed', 'version' => 2]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(3, json_decode((string) $client->getResponse()->getContent(), true)['version']);
+
+        $client->jsonRequest('GET', "/api/note/$id");
+        $note = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('Renamed', $note['title']);
+        self::assertSame('Draft', $note['content']);
+        self::assertTrue($note['autosave']);
+        self::assertSame(1, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
+    }
+
     public function testRelatedNotesAreLinkedBothWays(): void
     {
         $client = static::createClient();
@@ -316,6 +341,7 @@ final class NotesControllerTest extends WebTestCase
             ['PUT', "/api/note/$foreign/move", ['parentId' => null]],
             ['DELETE', "/api/note/$foreign", null],
             ['PUT', "/api/note/$foreign/autosave", ['content' => 'C']],
+            ['PUT', "/api/note/$foreign/title", ['title' => 'T']],
             ['PUT', "/api/note/$own/move", ['parentId' => (string) $foreign]],
             ['POST', '/api/note/create', ['title' => 'T', 'content' => 'C', 'parentId' => (string) $foreign]],
             ['POST', "/api/note/$foreign/related", ['noteId' => (string) $own]],

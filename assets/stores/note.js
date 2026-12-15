@@ -16,7 +16,7 @@ export const useNoteStore = defineStore('note', () => {
     const isExporting = ref(false);
     const remoteChange = ref(null);
     let autosaveTimer = null;
-    let autosaveRequest = null;
+    let writes = Promise.resolve();
     let pendingWrites = 0;
     let base = null;
 
@@ -73,26 +73,32 @@ export const useNoteStore = defineStore('note', () => {
         return JSON.stringify(a) === JSON.stringify(b);
     }
 
-    async function write(request) {
+    function write(id, request) {
         pendingWrites++;
 
-        try {
-            return await request();
-        } finally {
-            pendingWrites--;
-        }
+        const result = writes
+            .then(() => {
+                if (note.value?.id !== id) {
+                    throw new Error(`Note ${id} is no longer open.`);
+                }
+
+                return request(note.value.version);
+            })
+            .finally(() => pendingWrites--);
+        writes = result.catch(() => {});
+
+        return result;
     }
 
     async function save() {
-        const { id, version, content, css } = note.value;
+        const { id, content, css } = note.value;
         const saved = snapshot();
         const payload = { title: notesStore.find(id)?.title, aiAccess: notesStore.find(id)?.aiAccess, content, css };
 
         cancelAutosave();
-        await autosaveRequest?.catch(() => {});
 
         try {
-            const { data } = await write(() => api.put(`/note/${id}/edit`, { ...payload, version }));
+            const { data } = await write(id, (version) => api.put(`/note/${id}/edit`, { ...payload, version }));
 
             if (note.value?.id !== id) {
                 return false;
@@ -114,6 +120,36 @@ export const useNoteStore = defineStore('note', () => {
         }
 
         return true;
+    }
+
+    async function saveTitle() {
+        const id = note.value?.id;
+        const title = notesStore.find(id)?.title;
+
+        if (id === undefined || title === base.title) {
+            return;
+        }
+
+        try {
+            const { data } = await write(id, (version) => api.put(`/note/${id}/title`, { title, version }));
+
+            if (note.value?.id !== id) {
+                return;
+            }
+            note.value.version = data.version;
+            base = { ...base, title };
+
+            if (savedSnapshot.value !== null) {
+                savedSnapshot.value = JSON.stringify({ ...JSON.parse(savedSnapshot.value), title });
+            }
+        } catch (error) {
+            if (error.response?.status !== 409) {
+                throw error;
+            }
+            if (note.value?.id === id && (await showRemoteChange(id, true))) {
+                await saveTitle();
+            }
+        }
     }
 
     async function sync() {
@@ -226,13 +262,12 @@ export const useNoteStore = defineStore('note', () => {
             return;
         }
 
-        const { id, version, content } = note.value;
+        const { id, content } = note.value;
 
         autosaveStatus.value = 'saving';
-        autosaveRequest = write(() => api.put(`/note/${id}/autosave`, { content, version }));
 
         try {
-            const { data } = await autosaveRequest;
+            const { data } = await write(id, (version) => api.put(`/note/${id}/autosave`, { content, version }));
 
             if (note.value?.id === id) {
                 note.value.version = data.version;
@@ -260,9 +295,8 @@ export const useNoteStore = defineStore('note', () => {
             clearTimeout(autosaveTimer);
             autosaveTimer = null;
             await autosave();
-        } else {
-            await autosaveRequest?.catch(() => {});
         }
+        await writes;
     }
 
     function clear() {
@@ -337,6 +371,7 @@ export const useNoteStore = defineStore('note', () => {
         autosavedAt,
         load,
         save,
+        saveTitle,
         sync,
         flushAutosave,
         acceptRemoteChange,

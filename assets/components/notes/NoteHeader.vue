@@ -73,6 +73,8 @@ const breadcrumb = computed(() =>
                 :aria-label="$t('note.title_label')"
                 :placeholder="$t('note.title.placeholder', {}, 'fields')"
                 @input="notesStore.rename(note.id, $event.target.value)"
+                @blur="noteStore.saveTitle()"
+                @keydown.enter="$event.target.blur()"
             />
             <select
                 class="note-header__ai-access"
