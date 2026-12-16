@@ -8,7 +8,7 @@ readonly class NoteVersion
 {
     public function __construct(
         public string $id,
-        public \DateTimeImmutable $createdAt,
+        public \DateTimeImmutable $updatedAt,
         public string $authorName,
         public string $content,
         public string $css,

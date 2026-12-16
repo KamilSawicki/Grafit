@@ -19,6 +19,7 @@ use App\Entity\OAuthClient;
 use App\Entity\User;
 use App\Service\AuditAuthor;
 use App\Service\NotePdfExporter;
+use App\Service\NoteRevisions;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -41,6 +42,7 @@ class NotesController extends AbstractController
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly TranslatorInterface $translator,
+        private readonly NoteRevisions $revisions,
     ) {}
 
     #[Route('', methods: ['GET'])]
@@ -88,7 +90,7 @@ class NotesController extends AbstractController
             array_map(
                 fn (NoteRevision $revision) => new NoteVersion(
                     (string) $revision->id,
-                    $revision->createdAt,
+                    $revision->updatedAt,
                     (string) ($names[$revision->createdBy] ?? $revision->createdBy),
                     $revision->content,
                     $revision->css,
@@ -111,7 +113,7 @@ class NotesController extends AbstractController
         $note->parent = $this->findParent($payload->parentId);
 
         $this->em->persist($note);
-        $this->addRevision($note);
+        $this->revisions->record($note);
         $this->em->flush();
 
         return $this->json(['note' => $note->id, 'number' => $note->number, 'version' => $note->version], 201);
@@ -132,7 +134,7 @@ class NotesController extends AbstractController
 
         if ($hash !== $note->hash) {
             $note->hash = $hash;
-            $this->addRevision($note);
+            $this->revisions->record($note);
         }
 
         $this->em->flush();
@@ -303,13 +305,4 @@ class NotesController extends AbstractController
         return $names;
     }
 
-    private function addRevision(Note $note): void
-    {
-        $revision = new NoteRevision();
-        $revision->note = $note;
-        $revision->content = $note->content;
-        $revision->css = $note->css;
-
-        $this->em->persist($revision);
-    }
 }

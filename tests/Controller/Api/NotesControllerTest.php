@@ -11,9 +11,12 @@ use App\Enum\AiAccess;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 
 final class NotesControllerTest extends WebTestCase
 {
+    use ClockSensitiveTrait;
+
     public function testEditCreatesRevisionOnlyWhenContentOrCssChanges(): void
     {
         $client = static::createClient();
@@ -36,10 +39,12 @@ final class NotesControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSame(1, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
 
+        self::mockTime('+6 minutes');
         $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'New title', 'content' => 'Second']);
         self::assertResponseIsSuccessful();
         self::assertSame(2, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
 
+        self::mockTime('+6 minutes');
         $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'New title', 'content' => 'Second', 'css' => 'h1 { color: red; }']);
         self::assertResponseIsSuccessful();
         self::assertSame(3, $em->getRepository(NoteRevision::class)->count(['note' => $id]));
@@ -50,6 +55,33 @@ final class NotesControllerTest extends WebTestCase
         self::assertSame('Second', $note->content);
         self::assertSame('h1 { color: red; }', $note->css);
         self::assertSame(md5((string) json_encode(['Second', 'h1 { color: red; }'])), $note->hash);
+    }
+
+    public function testEditsWithinFiveMinutesUpdateLastVersion(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->purge($em);
+        $client->loginUser($this->createUser($em, 'notes-test'));
+
+        self::mockTime('2026-12-16 10:00:00');
+        $id = $this->createNote($client, 'Plan', content: 'First');
+        self::mockTime('+4 minutes');
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Plan', 'content' => 'Second']);
+        self::assertResponseIsSuccessful();
+
+        $client->jsonRequest('GET', "/api/note/$id");
+        $versions = json_decode((string) $client->getResponse()->getContent(), true)['versions'];
+        self::assertSame(['Second'], array_column($versions, 'content'));
+        self::assertSame('2026-12-16T10:04:00+00:00', $versions[0]['updatedAt']);
+
+        self::mockTime('+2 minutes');
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Plan', 'content' => 'Third']);
+        self::assertResponseIsSuccessful();
+
+        $client->jsonRequest('GET', "/api/note/$id");
+        $versions = json_decode((string) $client->getResponse()->getContent(), true)['versions'];
+        self::assertSame(['Third', 'Second'], array_column($versions, 'content'));
     }
 
     public function testListReturnsOnlyOwnNotes(): void
@@ -108,6 +140,7 @@ final class NotesControllerTest extends WebTestCase
         $id = $this->createNote($client, 'Plan', content: 'First');
         self::assertSame(1, json_decode((string) $client->getResponse()->getContent(), true)['version']);
 
+        self::mockTime('+6 minutes');
         $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Plan', 'content' => 'Second', 'version' => 1]);
         self::assertResponseIsSuccessful();
         self::assertSame(2, json_decode((string) $client->getResponse()->getContent(), true)['version']);
@@ -162,6 +195,7 @@ final class NotesControllerTest extends WebTestCase
         $client->loginUser($this->createUser($em, 'notes-test'));
 
         $id = $this->createNote($client, 'Title', content: 'First');
+        self::mockTime('+6 minutes');
         $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Title', 'content' => 'Second', 'css' => 'p {}']);
 
         $client->jsonRequest('GET', "/api/note/$id");
@@ -180,7 +214,7 @@ final class NotesControllerTest extends WebTestCase
         self::assertSame(['p {}', ''], array_column($note['versions'], 'css'));
         self::assertSame('Name of notes-test', $note['versions'][0]['authorName']);
         self::assertIsString($note['versions'][0]['id']);
-        self::assertNotFalse(\DateTimeImmutable::createFromFormat(\DATE_RFC3339, $note['versions'][0]['createdAt']));
+        self::assertNotFalse(\DateTimeImmutable::createFromFormat(\DATE_RFC3339, $note['versions'][0]['updatedAt']));
     }
 
     public function testMoveAndDelete(): void
@@ -256,6 +290,7 @@ final class NotesControllerTest extends WebTestCase
         self::assertSame('Draft', $note['content']);
         self::assertTrue($note['autosave']);
 
+        self::mockTime('+6 minutes');
         $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Title', 'content' => 'Draft']);
         self::assertResponseIsSuccessful();
         self::assertSame(2, $em->getRepository(NoteRevision::class)->count(['note' => $id]));

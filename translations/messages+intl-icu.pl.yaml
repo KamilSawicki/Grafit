@@ -508,7 +508,7 @@ users:
 versions:
     created: utworzono
     current: Bieżąca wersja
-    description: Wersje zapisują się automatycznie co godzinę edycji. Kliknij wersję, aby ją podejrzeć.
+    description: Każdy zapis zmieniający treść tworzy wersję, a zapisy tej samej osoby lub usługi w ciągu 5 minut łączą się w jedną. Kliknij wersję, aby ją podejrzeć.
     meta: '{author} · {words}'
     now: teraz · {words}
     save: Zapisz bieżącą wersję

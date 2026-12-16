@@ -9,11 +9,16 @@ use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\PrePersistEventArgs;
 use Doctrine\ORM\Event\PreUpdateEventArgs;
 use Doctrine\ORM\Events;
+use Symfony\Component\Clock\ClockInterface;
 
 #[AsDoctrineListener(event: Events::prePersist)]
 #[AsDoctrineListener(event: Events::preUpdate)]
 class TimestamtableListener
 {
+    public function __construct(
+        private readonly ClockInterface $clock,
+    ) {}
+
     public function prePersist(PrePersistEventArgs $args): void
     {
         $entity = $args->getObject();
@@ -21,7 +26,7 @@ class TimestamtableListener
             return;
         }
 
-        $entity->createdAt = new \DateTimeImmutable();
+        $entity->createdAt = $this->clock->now();
         $entity->updatedAt = $entity->createdAt;
     }
 
@@ -32,6 +37,6 @@ class TimestamtableListener
             return;
         }
 
-        $entity->updatedAt = new \DateTimeImmutable();
+        $entity->updatedAt = $this->clock->now();
     }
 }

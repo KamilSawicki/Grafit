@@ -12,7 +12,7 @@ const noteStore = useNoteStore();
         <span class="version-banner__meta">
             {{
                 $t('note.version_banner.meta', {
-                    date: formatDateTime(noteStore.viewedVersion.createdAt),
+                    date: formatDateTime(noteStore.viewedVersion.updatedAt),
                     author: noteStore.viewedVersion.authorName,
                 })
             }}

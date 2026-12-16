@@ -508,7 +508,7 @@ users:
 versions:
     created: created
     current: Current version
-    description: Versions are saved automatically every hour of editing. Click one to preview it.
+    description: Every save that changes the content creates a version, and saves by the same person or service within 5 minutes are merged into one. Click one to preview it.
     meta: '{author} · {words}'
     now: now · {words}
     save: Save current version

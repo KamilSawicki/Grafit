@@ -143,12 +143,13 @@ final class McpServerTest extends WebTestCase
 
         $this->tool('update_note', ['key' => 'N-1', 'content' => $updated['content']]);
         $revisions = $this->em->getRepository(NoteRevision::class)->findBy(['note' => $note], ['id' => 'ASC']);
-        self::assertSame(['mcp-owner', $client, $client], array_column($revisions, 'createdBy'));
+        self::assertSame(['mcp-owner', $client], array_column($revisions, 'createdBy'));
+        self::assertSame($note->content, end($revisions)->content);
 
         $this->browser->loginUser($owner);
         $this->browser->jsonRequest('GET', "/api/note/$id");
         $versions = json_decode((string) $this->browser->getResponse()->getContent(), true)['versions'];
-        self::assertSame(['Claude', 'Claude', 'Name of mcp-owner'], array_column($versions, 'authorName'));
+        self::assertSame(['Claude', 'Name of mcp-owner'], array_column($versions, 'authorName'));
     }
 
     public function testCreatesNotes(): void
@@ -247,7 +248,7 @@ final class McpServerTest extends WebTestCase
         self::assertSame("Admin password: #[hidden](s3cr3t)(router password)\nPIN: #[hidden](1234)(card PIN)\nWi-Fi: #[hidden](wifi-pass)(Wi-Fi password)", $note->content);
         self::assertSame(4, $note->version);
         $revisions = $this->em->getRepository(NoteRevision::class)->findBy(['note' => $note], ['id' => 'ASC']);
-        self::assertCount(4, $revisions);
+        self::assertCount(2, $revisions);
         self::assertSame($note->content, end($revisions)->content);
         self::assertSame($client, $note->updatedBy);
 

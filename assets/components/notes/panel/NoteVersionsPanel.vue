@@ -29,7 +29,7 @@ const entries = computed(() => {
 
             return {
                 id: version.id,
-                label: formatDateTime(version.createdAt),
+                label: formatDateTime(version.updatedAt),
                 meta: t('versions.meta', { author: version.authorName, words: t('note.words', { count: words }) }),
                 diff: difference === null ? t('versions.created') : formatDifference(difference),
                 diffModifier: difference === null || difference >= 0 ? 'added' : 'removed',

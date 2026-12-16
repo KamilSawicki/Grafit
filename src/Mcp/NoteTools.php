@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Mcp;
 
 use App\Entity\Note;
-use App\Entity\NoteRevision;
 use App\Entity\User;
 use App\Enum\AiAccess;
 use App\Service\Anonymizer;
+use App\Service\NoteRevisions;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
 use Mcp\Capability\Attribute\McpTool;
@@ -25,6 +25,7 @@ final class NoteTools
         private readonly EntityManagerInterface $em,
         private readonly Security $security,
         private readonly Anonymizer $anonymizer,
+        private readonly NoteRevisions $revisions,
     ) {}
 
     /**
@@ -122,7 +123,7 @@ final class NoteTools
 
         $note->hash = $note->contentHash();
         $this->em->persist($note);
-        $this->addRevision($note);
+        $this->revisions->record($note);
         $this->em->flush();
 
         return $this->readNote($note->key());
@@ -131,7 +132,7 @@ final class NoteTools
     /**
      * @return array<string, mixed>
      */
-    #[McpTool(name: 'update_note', title: 'Update note', description: 'Replaces the title and/or the whole Markdown content of a note with access mode "full". Send the content in the form read_note returned it: each placeholder of sensitive data left in place keeps its value, a removed placeholder deletes that value. New sensitive data can be written as #[hidden](value)(description). Every call saves a new version of the note. Pass the version read_note returned so that the update is refused if the note was changed in the meantime. Returns the note as read_note does.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
+    #[McpTool(name: 'update_note', title: 'Update note', description: 'Replaces the title and/or the whole Markdown content of a note with access mode "full". Send the content in the form read_note returned it: each placeholder of sensitive data left in place keeps its value, a removed placeholder deletes that value. New sensitive data can be written as #[hidden](value)(description). Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Pass the version read_note returned so that the update is refused if the note was changed in the meantime. Returns the note as read_note does.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
     public function updateNote(
         #[Schema(description: 'Note key, e.g. N-12.', pattern: '^N-[0-9]+$')]
         string $key,
@@ -162,7 +163,7 @@ final class NoteTools
     /**
      * @return array{key: string, title: string, version: int}
      */
-    #[McpTool(name: 'append_to_note', title: 'Append to note', description: 'Adds text at the end of a note with access mode "full", on a new line, without sending the whole content: use it to add a line, a list item or a section. Placeholders of sensitive data in the text are kept, new sensitive data can be written as #[hidden](value)(description). Every call saves a new version of the note. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false))]
+    #[McpTool(name: 'append_to_note', title: 'Append to note', description: 'Adds text at the end of a note with access mode "full", on a new line, without sending the whole content: use it to add a line, a list item or a section. Placeholders of sensitive data in the text are kept, new sensitive data can be written as #[hidden](value)(description). Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false))]
     public function appendToNote(
         #[Schema(description: 'Note key, e.g. N-12.', pattern: '^N-[0-9]+$')]
         string $key,
@@ -187,7 +188,7 @@ final class NoteTools
     /**
      * @return array{key: string, title: string, version: int}
      */
-    #[McpTool(name: 'replace_in_note', title: 'Replace in note', description: 'Replaces one fragment of a note with access mode "full" without sending the whole content: use it to fix or change a word, a line or a paragraph. The fragment is matched exactly, including placeholders of sensitive data, and must occur in the content once; add surrounding text to make it unique. New sensitive data can be written as #[hidden](value)(description). Every call saves a new version of the note. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
+    #[McpTool(name: 'replace_in_note', title: 'Replace in note', description: 'Replaces one fragment of a note with access mode "full" without sending the whole content: use it to fix or change a word, a line or a paragraph. The fragment is matched exactly, including placeholders of sensitive data, and must occur in the content once; add surrounding text to make it unique. New sensitive data can be written as #[hidden](value)(description). Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
     public function replaceInNote(
         #[Schema(description: 'Note key, e.g. N-12.', pattern: '^N-[0-9]+$')]
         string $key,
@@ -249,7 +250,7 @@ final class NoteTools
         }
 
         $note->hash = $note->contentHash();
-        $this->addRevision($note);
+        $this->revisions->record($note);
 
         try {
             $this->em->flush();
@@ -277,14 +278,6 @@ final class NoteTools
         return $title;
     }
 
-    private function addRevision(Note $note): void
-    {
-        $revision = new NoteRevision();
-        $revision->note = $note;
-        $revision->content = $note->content;
-        $revision->css = $note->css;
-        $this->em->persist($revision);
-    }
 
     /**
      * @return list<Note>
