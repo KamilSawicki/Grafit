@@ -2,7 +2,7 @@ ARG PHP_VERSION=8.6
 ARG CADDY_VERSION=2.11.9
 ARG COMPOSER_VERSION=2.11.2
 ARG PHP_EXTENSION_INSTALLER_VERSION=2.13.2
-ARG XDEBUG_VERSION=xdebug/xdebug@5e19866c1766e38c527f9f94faa170370dc4209f
+ARG XDEBUG_VERSION=master
 
 FROM docker.io/library/caddy:${CADDY_VERSION}-alpine AS caddy
 FROM docker.io/library/composer:${COMPOSER_VERSION} AS composer
@@ -38,10 +38,19 @@ ENTRYPOINT ["/sbin/tini", "--", "entrypoint"]
 
 FROM base AS dev
 
-COPY --from=php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
 ARG XDEBUG_VERSION
-RUN install-php-extensions ${XDEBUG_VERSION} \
-    && rm /usr/local/bin/install-php-extensions
+RUN apk add --no-cache --virtual .xdebug-build-deps $PHPIZE_DEPS linux-headers \
+    && mkdir /tmp/xdebug \
+    && wget -qO- https://codeload.github.com/xdebug/xdebug/tar.gz/${XDEBUG_VERSION} | tar -xz -C /tmp/xdebug --strip-components=1 \
+    && cd /tmp/xdebug \
+    && phpize \
+    && ./configure \
+    && make -j"$(nproc)" \
+    && make install \
+    && docker-php-ext-enable xdebug \
+    && cd / \
+    && rm -rf /tmp/xdebug \
+    && apk del .xdebug-build-deps
 
 COPY --from=composer /usr/bin/composer /usr/local/bin/composer
 
