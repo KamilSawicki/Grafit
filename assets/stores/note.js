@@ -1,7 +1,8 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import api from '@/api/client';
-import { useNotesStore } from '@/stores/notes';
+import { numberTasks, toggleTask as toggleTaskLine } from '@/editor/tasks';
+import { NoteType, useNotesStore } from '@/stores/notes';
 
 const AUTOSAVE_DELAY = 10_000;
 
@@ -55,6 +56,8 @@ export const useNoteStore = defineStore('note', () => {
         notesStore.setAiAccess(id, data.aiAccess);
         note.value = {
             id,
+            type: data.type,
+            lastTask: data.lastTask,
             version: data.version,
             content: data.content,
             css: data.css,
@@ -91,9 +94,21 @@ export const useNoteStore = defineStore('note', () => {
     }
 
     async function save() {
-        const { id, content, css } = note.value;
+        if (note.value.type === NoteType.TODO) {
+            const numbered = numberTasks(note.value.content, note.value.lastTask);
+            note.value.content = numbered.content;
+            note.value.lastTask = numbered.lastTask;
+        }
+
+        const { id, content, css, lastTask } = note.value;
         const saved = snapshot();
-        const payload = { title: notesStore.find(id)?.title, aiAccess: notesStore.find(id)?.aiAccess, content, css };
+        const payload = {
+            title: notesStore.find(id)?.title,
+            aiAccess: notesStore.find(id)?.aiAccess,
+            content,
+            css,
+            lastTask,
+        };
 
         cancelAutosave();
 
@@ -262,12 +277,14 @@ export const useNoteStore = defineStore('note', () => {
             return;
         }
 
-        const { id, content } = note.value;
+        const { id, content, lastTask } = note.value;
 
         autosaveStatus.value = 'saving';
 
         try {
-            const { data } = await write(id, (version) => api.put(`/note/${id}/autosave`, { content, version }));
+            const { data } = await write(id, (version) =>
+                api.put(`/note/${id}/autosave`, { content, lastTask, version }),
+            );
 
             if (note.value?.id === id) {
                 note.value.version = data.version;
@@ -316,6 +333,15 @@ export const useNoteStore = defineStore('note', () => {
         if (remoteChange.value && !remoteChange.value.conflict) {
             remoteChange.value = null;
         }
+    }
+
+    function nextTaskNumber() {
+        return ++note.value.lastTask;
+    }
+
+    async function toggleTask(line) {
+        updateContent(toggleTaskLine(note.value.content, line));
+        await save();
     }
 
     function updateCss(css) {
@@ -383,6 +409,8 @@ export const useNoteStore = defineStore('note', () => {
         forgetNotes,
         clear,
         updateContent,
+        nextTaskNumber,
+        toggleTask,
         updateCss,
         addRelated,
         removeRelated,

@@ -1,12 +1,18 @@
 import { computed, ref } from 'vue';
 import { defineStore } from 'pinia';
 import api from '@/api/client';
+import { noteKey, parseNoteKey } from '@/utils/noteKey';
 import { displayTitle } from '@/utils/noteTitle';
 
 export const AiAccess = Object.freeze({
     FULL: 'full',
     DENY: 'deny',
     READ: 'read',
+});
+
+export const NoteType = Object.freeze({
+    NOTE: 'note',
+    TODO: 'todo',
 });
 
 export const useNotesStore = defineStore('notes', () => {
@@ -65,6 +71,12 @@ export const useNotesStore = defineStore('notes', () => {
         return notesByNumber.value.get(number) ?? null;
     }
 
+    function findByKey(key) {
+        const note = findByNumber(parseNoteKey(key));
+
+        return note && noteKey(note) === key ? note : null;
+    }
+
     function ancestorsOf(id) {
         const ancestors = [];
         let parent = find(find(id)?.parentId);
@@ -105,11 +117,12 @@ export const useNotesStore = defineStore('notes', () => {
         }
     }
 
-    async function create(title) {
-        const { data } = await api.post('/note/create', { title, content: '' });
+    async function create(title, type = NoteType.NOTE) {
+        const { data } = await api.post('/note/create', { title, content: '', type });
         const note = {
             id: String(data.note),
             number: data.number,
+            type: data.type,
             title,
             parentId: null,
             aiAccess: AiAccess.FULL,
@@ -158,7 +171,7 @@ export const useNotesStore = defineStore('notes', () => {
         refresh,
         childrenOf,
         find,
-        findByNumber,
+        findByKey,
         ancestorsOf,
         pathOf,
         descendantIdsOf,

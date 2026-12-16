@@ -65,9 +65,9 @@ final class McpServerTest extends WebTestCase
 
         $tools = $this->call('tools/list')['result']['tools'];
 
-        self::assertSame(['append_to_note', 'create_note', 'list_notes', 'read_note', 'replace_in_note', 'search_notes', 'update_note'], $this->sorted(array_column($tools, 'name')));
+        self::assertSame(['add_task', 'append_to_note', 'create_note', 'list_notes', 'read_note', 'replace_in_note', 'search_notes', 'set_task_done', 'update_note'], $this->sorted(array_column($tools, 'name')));
         foreach ($tools as $tool) {
-            self::assertSame(!\in_array($tool['name'], ['append_to_note', 'create_note', 'replace_in_note', 'update_note'], true), $tool['annotations']['readOnlyHint']);
+            self::assertSame(!\in_array($tool['name'], ['add_task', 'append_to_note', 'create_note', 'replace_in_note', 'set_task_done', 'update_note'], true), $tool['annotations']['readOnlyHint']);
         }
     }
 
@@ -84,8 +84,8 @@ final class McpServerTest extends WebTestCase
         $this->connect($owner);
 
         self::assertSame([
-            ['key' => 'N-1', 'title' => 'Projects', 'parent' => null, 'access' => 'full'],
-            ['key' => 'N-2', 'title' => 'Read only', 'parent' => 'N-1', 'access' => 'read'],
+            ['key' => 'N-1', 'type' => 'note', 'title' => 'Projects', 'parent' => null, 'access' => 'full'],
+            ['key' => 'N-2', 'type' => 'note', 'title' => 'Read only', 'parent' => 'N-1', 'access' => 'read'],
         ], $this->tool('list_notes')['notes']);
 
         $note = $this->tool('read_note', ['key' => 'N-1']);
@@ -179,6 +179,54 @@ final class McpServerTest extends WebTestCase
         $revisions = $this->em->getRepository(NoteRevision::class)->findBy(['note' => $note]);
         self::assertSame([$note->content], array_column($revisions, 'content'));
         self::assertSame([$client], array_column($revisions, 'createdBy'));
+    }
+
+    public function testManagesTasksOfTodoLists(): void
+    {
+        $owner = $this->createUser('mcp-owner');
+        $this->browser->loginUser($owner);
+        $id = $this->createNote('Shopping', "- [ ]{1} Bread\n  - [ ]{2} Rolls", type: 'todo');
+        $this->createNote('Plan', 'Steps');
+        $this->connect($owner);
+
+        self::assertSame(['T-1', 'N-2'], array_column($this->tool('list_notes')['notes'], 'key'));
+        self::assertSame(['todo', 'note'], array_column($this->tool('list_notes')['notes'], 'type'));
+        self::assertSame('Shopping', $this->tool('read_note', ['key' => 'T-1'])['title']);
+
+        self::assertSame(['task' => 'T-1-3', 'key' => 'T-1', 'title' => 'Shopping', 'version' => 2], $this->tool('add_task', ['key' => 'T-1', 'text' => ' Milk ']));
+        self::assertSame('T-1-4', $this->tool('add_task', ['key' => 'T-1', 'text' => 'Eggs', 'done' => true])['task']);
+        self::assertSame(['task' => 'T-1-2', 'key' => 'T-1', 'title' => 'Shopping', 'version' => 4], $this->tool('set_task_done', ['task' => 'T-1-2']));
+        $this->tool('set_task_done', ['task' => 'T-1-4', 'done' => false]);
+
+        $this->em->clear();
+        $note = $this->em->find(Note::class, $id);
+        self::assertSame("- [ ]{1} Bread\n  - [x]{2} Rolls\n- [ ]{3} Milk\n- [ ]{4} Eggs", $note->content);
+        self::assertSame(4, $note->lastTask());
+
+        $errors = [
+            ['read_note', 'Note N-1 does not exist or is not available to the AI agent.', ['key' => 'N-1']],
+            ['add_task', 'Note T-2 does not exist or is not available to the AI agent.', ['key' => 'T-2', 'text' => 'Milk']],
+            ['add_task', 'Provide the text of the task in one line.', ['key' => 'T-1', 'text' => "Milk\nEggs"]],
+            ['set_task_done', 'Task T-1-9 does not exist.', ['task' => 'T-1-9']],
+            ['update_note', 'Task number {1} would occur more than once. Keep the {n} markers unchanged and add tasks with add_task.', ['key' => 'T-1', 'content' => "- [ ]{1} Bread\n- [ ]{1} Butter"]],
+            ['replace_in_note', 'Task number {7} has not been assigned. Do not add {n} markers yourself; add tasks with add_task.', ['key' => 'T-1', 'find' => '{3} Milk', 'replace' => "{3} Milk\n- [ ]{7} Butter"]],
+            ['create_note', 'Task number {1} has not been assigned. Do not add {n} markers yourself; add tasks with add_task.', ['title' => 'Trip', 'type' => 'todo', 'content' => '- [ ]{1} Tickets']],
+        ];
+        foreach ($errors as [$tool, $message, $arguments]) {
+            $result = $this->call('tools/call', ['name' => $tool, 'arguments' => $arguments])['result'];
+            self::assertTrue($result['isError'], $tool);
+            self::assertSame($message, $result['content'][0]['text']);
+        }
+
+        $this->tool('update_note', ['key' => 'T-1', 'content' => "- [x]{1} Bread\n- [ ]{3} Milk"]);
+        $this->tool('replace_in_note', ['key' => 'T-1', 'find' => 'Milk', 'replace' => 'Oat milk']);
+
+        $created = $this->tool('create_note', ['title' => 'Trip', 'type' => 'todo', 'parent' => 'T-1']);
+        self::assertSame(['key' => 'T-3', 'type' => 'todo', 'parent' => 'T-1'], array_intersect_key($created, array_flip(['key', 'type', 'parent'])));
+        self::assertSame('T-3-1', $this->tool('add_task', ['key' => 'T-3', 'text' => 'Tickets'])['task']);
+
+        $this->em->clear();
+        self::assertSame("- [x]{1} Bread\n- [ ]{3} Oat milk", $this->em->find(Note::class, $id)->content);
     }
 
     public function testRejectsInvalidNewNotes(): void
@@ -357,9 +405,9 @@ final class McpServerTest extends WebTestCase
         return json_decode((string) $this->browser->getResponse()->getContent(), true) ?? [];
     }
 
-    private function createNote(string $title, string $content, ?int $parentId = null, string $aiAccess = 'full'): int
+    private function createNote(string $title, string $content, ?int $parentId = null, string $aiAccess = 'full', string $type = 'note'): int
     {
-        $this->browser->jsonRequest('POST', '/api/note/create', ['title' => $title, 'content' => $content, 'parentId' => $parentId === null ? null : (string) $parentId, 'aiAccess' => $aiAccess]);
+        $this->browser->jsonRequest('POST', '/api/note/create', ['title' => $title, 'content' => $content, 'parentId' => $parentId === null ? null : (string) $parentId, 'aiAccess' => $aiAccess, 'type' => $type]);
         self::assertResponseStatusCodeSame(201);
 
         return json_decode((string) $this->browser->getResponse()->getContent(), true)['note'];

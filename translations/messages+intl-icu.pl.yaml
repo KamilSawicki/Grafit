@@ -467,10 +467,24 @@ side_panel:
         versions: Wersje
 sidebar:
     hide: Ukryj drzewo notatek
-    new_root_note: Nowa notatka najwyższego poziomu
+    new:
+        label: Nowa notatka najwyższego poziomu
+        more: Więcej opcji
+        note: Notatka
+        note_description: Dokument Markdown na najwyższym poziomie drzewa.
+        todo: Lista zadań
+        todo_description: Lista zadań do odhaczenia, na najwyższym poziomie drzewa.
     resize: Zmień szerokość drzewa notatek (dwuklik przywraca domyślną)
     settings: Ustawienia
     tree_label: Drzewo notatek
+todo:
+    add: + Dodaj zadanie
+    default_title: Nowa lista zadań
+    done: 'Wykonane: {task}'
+    drag: Przeciągnij, aby przenieść zadanie razem z podzadaniami
+    empty: Brak zadań.
+    hint: Enter dodaje zadanie poniżej, Tab i Shift+Tab zmieniają jego poziom, Alt+↑ i Alt+↓ je przesuwają, Backspace w pustym zadaniu je usuwa. Przeciągnij zadanie za ⠿, aby przenieść je razem z podzadaniami.
+    summary: 'Wykonane: {done} z {total, plural, one {# zadania} few {# zadań} many {# zadań} other {# zadania}}'
 unavailable:
     message: Grafit nie może wczytać Twoich danych. Spróbuj ponownie za chwilę.
     retry: Spróbuj ponownie

@@ -1,8 +1,8 @@
 import { DIAGRAM_TYPES, diagramSource } from '@/editor/diagrams';
 import { t } from '@/i18n';
 
-const LIST_MARKER = /^(\s*)(- \[[ x]\] |[-*] |(\d+)\. |> )(.*)$/;
-const ANY_PREFIX = /^(\s*)(- \[[ x]\] |[-*] |\d+\. |> )/;
+const LIST_MARKER = /^(\s*)(- \[[ x]\](?:\{\d+\})? |[-*] |(\d+)\. |> )(.*)$/;
+const ANY_PREFIX = /^(\s*)(- \[[ x]\](?:\{\d+\})? |[-*] |\d+\. |> )/;
 
 function lineBounds(text, start, end) {
     const lineStart = text.lastIndexOf('\n', start - 1) + 1;
@@ -43,7 +43,7 @@ export function toggleHeading(state, level) {
 const LIST_KINDS = {
     bullet: { marker: () => '- ', has: (line) => /^- (?!\[)/.test(line) },
     ordered: { marker: (index) => `${index + 1}. `, has: (line) => /^\d+\. /.test(line) },
-    task: { marker: () => '- [ ] ', has: (line) => /^- \[[ x]\] /.test(line) },
+    task: { marker: () => '- [ ] ', has: (line) => /^- \[[ x]\](?:\{\d+\})? /.test(line) },
     quote: { marker: () => '> ', has: (line) => line.startsWith('> ') },
 };
 

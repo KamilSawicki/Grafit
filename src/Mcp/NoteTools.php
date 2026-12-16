@@ -7,6 +7,7 @@ namespace App\Mcp;
 use App\Entity\Note;
 use App\Entity\User;
 use App\Enum\AiAccess;
+use App\Enum\NoteType;
 use App\Service\Anonymizer;
 use App\Service\NoteRevisions;
 use Doctrine\ORM\EntityManagerInterface;
@@ -20,6 +21,8 @@ use Symfony\Bundle\SecurityBundle\Security;
 final class NoteTools
 {
     private const int SNIPPET_RADIUS = 80;
+    private const string KEY_SCHEMA = '^[NT]-[0-9]+$';
+    private const string TASK_SYNTAX = 'A to-do list (key T-12) keeps its tasks in the content as list items "- [ ]{3} text" (open) or "- [x]{3} text" (done), nested by indentation; {3} is the task number, so the task key is T-12-3. Keep the {n} markers unchanged, never add or renumber them: add tasks with add_task and tick them with set_task_done.';
 
     public function __construct(
         private readonly EntityManagerInterface $em,
@@ -31,7 +34,7 @@ final class NoteTools
     /**
      * @return array{notes: list<array<string, mixed>>}
      */
-    #[McpTool(name: 'list_notes', title: 'List notes', description: 'Lists the user\'s notes visible to the AI agent: key (e.g. N-12), title, parent note key and access mode ("full" or "read").', annotations: new ToolAnnotations(readOnlyHint: true, openWorldHint: false))]
+    #[McpTool(name: 'list_notes', title: 'List notes', description: 'Lists the user\'s notes and to-do lists visible to the AI agent: key (N-12 for a note, T-12 for a to-do list), type ("note" or "todo"), title, parent key and access mode ("full" or "read").', annotations: new ToolAnnotations(readOnlyHint: true, openWorldHint: false))]
     public function listNotes(): array
     {
         return ['notes' => array_map($this->summary(...), $this->visibleNotes())];
@@ -71,9 +74,9 @@ final class NoteTools
     /**
      * @return array<string, mixed>
      */
-    #[McpTool(name: 'read_note', title: 'Read note', description: 'Returns a note in Markdown with its links in the tree. Each piece of sensitive data is replaced in the content by a 32-character placeholder; "hidden" maps each placeholder to a description of the withheld value. Keep placeholders unchanged when quoting the content.', annotations: new ToolAnnotations(readOnlyHint: true, openWorldHint: false))]
+    #[McpTool(name: 'read_note', title: 'Read note', description: 'Returns a note or a to-do list in Markdown with its links in the tree. Each piece of sensitive data is replaced in the content by a 32-character placeholder; "hidden" maps each placeholder to a description of the withheld value. Keep placeholders unchanged when quoting the content. '.self::TASK_SYNTAX, annotations: new ToolAnnotations(readOnlyHint: true, openWorldHint: false))]
     public function readNote(
-        #[Schema(description: 'Note key, e.g. N-12.', pattern: '^N-[0-9]+$')]
+        #[Schema(description: 'Key of the note or to-do list, e.g. N-12 or T-12.', pattern: self::KEY_SCHEMA)]
         string $key,
     ): array {
         $note = $this->findVisible($key) ?? throw new ToolCallException(\sprintf('Note %s does not exist or is not available to the AI agent.', $key));
@@ -99,19 +102,23 @@ final class NoteTools
     /**
      * @return array<string, mixed>
      */
-    #[McpTool(name: 'create_note', title: 'Create note', description: 'Creates a new note with access mode "full", at the top level or as a sub-note of a note with access mode "full". Sensitive data can be written as #[hidden](value)(description). Saves the first version of the note. Returns the note as read_note does.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false))]
+    #[McpTool(name: 'create_note', title: 'Create note', description: 'Creates a new note or to-do list with access mode "full", at the top level or under a note or to-do list with access mode "full". Sensitive data can be written as #[hidden](value)(description). Saves the first version. Returns it as read_note does. '.self::TASK_SYNTAX.' Create a to-do list without tasks, then add them with add_task.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false))]
     public function createNote(
         #[Schema(description: 'Title of the note.', minLength: 1, maxLength: 255)]
         string $title,
         #[Schema(description: 'Markdown content of the note.')]
         string $content = '',
-        #[Schema(description: 'Key of the parent note, e.g. N-12; omit to create a top-level note.', pattern: '^N-[0-9]+$')]
+        #[Schema(description: 'Key of the parent note or to-do list, e.g. N-12; omit to create it at the top level.', pattern: self::KEY_SCHEMA)]
         ?string $parent = null,
+        #[Schema(description: 'Type: "note" (default) or "todo" for a to-do list.', enum: ['note', 'todo'])]
+        string $type = 'note',
     ): array {
         $note = new Note();
         $note->user = $this->user();
+        $note->type = NoteType::tryFrom($type) ?? throw new ToolCallException('The type must be "note" or "todo".');
         $note->title = $this->validTitle($title);
         $note->content = $content;
+        $this->checkTaskNumbers($note, $content);
 
         if ($parent !== null) {
             $note->parent = $this->findVisible($parent) ?? throw new ToolCallException(\sprintf('Note %s does not exist or is not available to the AI agent.', $parent));
@@ -122,6 +129,7 @@ final class NoteTools
         }
 
         $note->hash = $note->contentHash();
+        $note->trackTasks();
         $this->em->persist($note);
         $this->revisions->record($note);
         $this->em->flush();
@@ -132,9 +140,9 @@ final class NoteTools
     /**
      * @return array<string, mixed>
      */
-    #[McpTool(name: 'update_note', title: 'Update note', description: 'Replaces the title and/or the whole Markdown content of a note with access mode "full". Send the content in the form read_note returned it: each placeholder of sensitive data left in place keeps its value, a removed placeholder deletes that value. New sensitive data can be written as #[hidden](value)(description). Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Pass the version read_note returned so that the update is refused if the note was changed in the meantime. Returns the note as read_note does.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
+    #[McpTool(name: 'update_note', title: 'Update note', description: 'Replaces the title and/or the whole Markdown content of a note with access mode "full". Send the content in the form read_note returned it: each placeholder of sensitive data left in place keeps its value, a removed placeholder deletes that value. New sensitive data can be written as #[hidden](value)(description). Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Pass the version read_note returned so that the update is refused if the note was changed in the meantime. Returns the note as read_note does. In a to-do list keep the {n} task markers unchanged.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
     public function updateNote(
-        #[Schema(description: 'Note key, e.g. N-12.', pattern: '^N-[0-9]+$')]
+        #[Schema(description: 'Key of the note or to-do list, e.g. N-12 or T-12.', pattern: self::KEY_SCHEMA)]
         string $key,
         #[Schema(description: 'New title; omit to keep the current one.', minLength: 1, maxLength: 255)]
         ?string $title = null,
@@ -163,9 +171,9 @@ final class NoteTools
     /**
      * @return array{key: string, title: string, version: int}
      */
-    #[McpTool(name: 'append_to_note', title: 'Append to note', description: 'Adds text at the end of a note with access mode "full", on a new line, without sending the whole content: use it to add a line, a list item or a section. Placeholders of sensitive data in the text are kept, new sensitive data can be written as #[hidden](value)(description). Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false))]
+    #[McpTool(name: 'append_to_note', title: 'Append to note', description: 'Adds text at the end of a note with access mode "full", on a new line, without sending the whole content: use it to add a line, a list item or a section; add tasks to a to-do list with add_task instead. Placeholders of sensitive data in the text are kept, new sensitive data can be written as #[hidden](value)(description). Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false))]
     public function appendToNote(
-        #[Schema(description: 'Note key, e.g. N-12.', pattern: '^N-[0-9]+$')]
+        #[Schema(description: 'Key of the note or to-do list, e.g. N-12 or T-12.', pattern: self::KEY_SCHEMA)]
         string $key,
         #[Schema(description: 'Markdown text to add; start it with an empty line to begin a new paragraph.', minLength: 1)]
         string $text,
@@ -188,9 +196,9 @@ final class NoteTools
     /**
      * @return array{key: string, title: string, version: int}
      */
-    #[McpTool(name: 'replace_in_note', title: 'Replace in note', description: 'Replaces one fragment of a note with access mode "full" without sending the whole content: use it to fix or change a word, a line or a paragraph. The fragment is matched exactly, including placeholders of sensitive data, and must occur in the content once; add surrounding text to make it unique. New sensitive data can be written as #[hidden](value)(description). Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
+    #[McpTool(name: 'replace_in_note', title: 'Replace in note', description: 'Replaces one fragment of a note with access mode "full" without sending the whole content: use it to fix or change a word, a line or a paragraph. In a to-do list keep the {n} task markers unchanged. The fragment is matched exactly, including placeholders of sensitive data, and must occur in the content once; add surrounding text to make it unique. New sensitive data can be written as #[hidden](value)(description). Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
     public function replaceInNote(
-        #[Schema(description: 'Note key, e.g. N-12.', pattern: '^N-[0-9]+$')]
+        #[Schema(description: 'Key of the note or to-do list, e.g. N-12 or T-12.', pattern: self::KEY_SCHEMA)]
         string $key,
         #[Schema(description: 'Exact fragment of the content, as read_note returned it.', minLength: 1)]
         string $find,
@@ -221,6 +229,102 @@ final class NoteTools
         return $this->changed($note);
     }
 
+    /**
+     * @return array{task: string, key: string, title: string, version: int}
+     */
+    #[McpTool(name: 'add_task', title: 'Add task', description: 'Adds a task at the end of a to-do list with access mode "full" and gives it the next task number. Returns the key of the new task (e.g. T-12-4) and the new version of the list. '.self::TASK_SYNTAX, annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false))]
+    public function addTask(
+        #[Schema(description: 'Key of the to-do list, e.g. T-12.', pattern: '^T-[0-9]+$')]
+        string $key,
+        #[Schema(description: 'Text of the task, in one line of Markdown.', minLength: 1)]
+        string $text,
+        #[Schema(description: 'Whether the task is already done.')]
+        bool $done = false,
+        #[Schema(description: 'Version of the list returned by read_note; the change is refused if the list has changed since. Omit to add without checking.', minimum: 1)]
+        ?int $version = null,
+    ): array {
+        $note = $this->editableTodo($key);
+        $text = trim($text);
+
+        if ($text === '' || preg_match('/[\r\n]/', $text) === 1) {
+            throw new ToolCallException('Provide the text of the task in one line.');
+        }
+
+        $this->checkVersion($note, $version);
+        $number = $note->nextTaskNumber();
+        $line = \sprintf('- [%s]{%d} %s', $done ? 'x' : ' ', $number, $text);
+        $content = $this->anonymizer->anonymize($note->content)->content;
+        $this->save($note, $content === '' || str_ends_with($content, "\n") ? $content.$line : $content."\n".$line);
+
+        return ['task' => $note->key().'-'.$number, ...$this->changed($note)];
+    }
+
+    /**
+     * @return array{task: string, key: string, title: string, version: int}
+     */
+    #[McpTool(name: 'set_task_done', title: 'Set task done', description: 'Marks a task of a to-do list with access mode "full" as done or not done. Returns the key of the task and the new version of the list.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false))]
+    public function setTaskDone(
+        #[Schema(description: 'Key of the task, e.g. T-12-3.', pattern: '^T-[0-9]+-[0-9]+$')]
+        string $task,
+        #[Schema(description: 'True to mark the task as done, false to reopen it.')]
+        bool $done = true,
+        #[Schema(description: 'Version of the list returned by read_note; the change is refused if the list has changed since. Omit to change without checking.', minimum: 1)]
+        ?int $version = null,
+    ): array {
+        if (preg_match('/^(T-\d+)-([1-9]\d*)$/', $task, $matches) !== 1) {
+            throw new ToolCallException(\sprintf('Task %s does not exist.', $task));
+        }
+
+        $note = $this->editableTodo($matches[1]);
+        $this->checkVersion($note, $version);
+        $content = $this->anonymizer->anonymize($note->content)->content;
+        $pattern = '/^([ \t]*(?:[-*+]|\d+[.)])[ \t]+)\[[ xX]?\](\{'.$matches[2].'\})/m';
+        $occurrences = preg_match_all($pattern, $content);
+
+        if ($occurrences !== 1) {
+            throw new ToolCallException($occurrences === 0
+                ? \sprintf('Task %s does not exist.', $task)
+                : \sprintf('Task number {%s} occurs %d times in %s; fix the list first.', $matches[2], $occurrences, $matches[1]));
+        }
+
+        $this->save($note, (string) preg_replace($pattern, '${1}['.($done ? 'x' : ' ').']${2}', $content, 1));
+
+        return ['task' => $task, ...$this->changed($note)];
+    }
+
+    private function editableTodo(string $key): Note
+    {
+        $note = $this->editableNote($key);
+
+        if ($note->type !== NoteType::Todo) {
+            throw new ToolCallException(\sprintf('%s is not a to-do list.', $key));
+        }
+
+        return $note;
+    }
+
+    /**
+     * Refuses content of a to-do list that repeats a task number or uses one that was never assigned.
+     */
+    private function checkTaskNumbers(Note $note, string $content, string $previous = ''): void
+    {
+        if ($note->type !== NoteType::Todo) {
+            return;
+        }
+
+        $before = array_count_values(Note::taskNumbers($previous));
+
+        foreach (array_count_values(Note::taskNumbers($content)) as $number => $count) {
+            if ($count > 1 && $count > ($before[$number] ?? 0)) {
+                throw new ToolCallException(\sprintf('Task number {%d} would occur more than once. Keep the {n} markers unchanged and add tasks with add_task.', $number));
+            }
+
+            if ($number > $note->lastTask() && !isset($before[$number])) {
+                throw new ToolCallException(\sprintf('Task number {%d} has not been assigned. Do not add {n} markers yourself; add tasks with add_task.', $number));
+            }
+        }
+    }
+
     private function editableNote(string $key): Note
     {
         $note = $this->findVisible($key) ?? throw new ToolCallException(\sprintf('Note %s does not exist or is not available to the AI agent.', $key));
@@ -245,8 +349,10 @@ final class NoteTools
     private function save(Note $note, ?string $content): void
     {
         if ($content !== null) {
+            $this->checkTaskNumbers($note, $content, $this->anonymizer->anonymize($note->content)->content);
             $note->content = $this->anonymizer->deanonymize($content, $note->content);
             $note->autosave = false;
+            $note->trackTasks();
         }
 
         $note->hash = $note->contentHash();
@@ -292,13 +398,13 @@ final class NoteTools
 
     private function findVisible(string $key): ?Note
     {
-        if (preg_match('/^'.Note::KEY_PREFIX.'(\d+)$/', $key, $matches) !== 1) {
+        if (preg_match(Note::KEY_PATTERN, $key, $matches) !== 1) {
             return null;
         }
 
-        $note = $this->em->getRepository(Note::class)->findOneBy(['user' => $this->user(), 'number' => (int) $matches[1]]);
+        $note = $this->em->getRepository(Note::class)->findOneBy(['user' => $this->user(), 'number' => (int) $matches[2]]);
 
-        return $note !== null && $this->isVisible($note) ? $note : null;
+        return $note !== null && $note->key() === $key && $this->isVisible($note) ? $note : null;
     }
 
     private function isVisible(Note $note): bool
@@ -307,12 +413,13 @@ final class NoteTools
     }
 
     /**
-     * @return array{key: string, title: string, parent: ?string, access: string}
+     * @return array{key: string, type: string, title: string, parent: ?string, access: string}
      */
     private function summary(Note $note): array
     {
         return [
             'key' => $note->key(),
+            'type' => $note->type->value,
             'title' => $note->title,
             'parent' => $note->parent !== null && $this->isVisible($note->parent) ? $note->parent->key() : null,
             'access' => $note->aiAccess->value,

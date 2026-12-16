@@ -1,0 +1,19 @@
+.task-item {
+    list-style: none;
+}
+
+.task-checkbox {
+    margin: 0 0.45em 0 -1.35em;
+    vertical-align: -0.1em;
+
+    &:not(:disabled) {
+        cursor: pointer;
+    }
+}
+
+.task-key {
+    margin-right: 0.45em;
+    color: var(--note-muted);
+    font-family: var(--font-mono);
+    font-size: 0.8em;
+}

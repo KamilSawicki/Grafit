@@ -4,10 +4,11 @@ import { useRouter } from 'vue-router';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import BrandLogo from '@/components/ui/BrandLogo.vue';
 import CurrentUser from '@/components/layout/CurrentUser.vue';
+import NewNoteMenu from '@/components/layout/NewNoteMenu.vue';
 import NoteTree from '@/components/notes/NoteTree.vue';
 import { t } from '@/i18n';
 import { useLayoutStore } from '@/stores/layout';
-import { useNotesStore } from '@/stores/notes';
+import { NoteType, useNotesStore } from '@/stores/notes';
 import { noteRoute } from '@/utils/noteKey';
 
 const router = useRouter();
@@ -15,8 +16,8 @@ const layout = useLayoutStore();
 const notesStore = useNotesStore();
 const query = ref('');
 
-async function createNote() {
-    const note = await notesStore.create(t('note.default_title'));
+async function createNote(type) {
+    const note = await notesStore.create(t(type === NoteType.TODO ? 'todo.default_title' : 'note.default_title'), type);
 
     query.value = '';
     router.push(noteRoute(note));
@@ -27,14 +28,7 @@ async function createNote() {
     <aside class="sidebar">
         <header class="sidebar__header">
             <BrandLogo class="sidebar__brand" />
-            <BaseButton
-                square
-                :title="$t('sidebar.new_root_note')"
-                :aria-label="$t('sidebar.new_root_note')"
-                @click="createNote"
-            >
-                +
-            </BaseButton>
+            <NewNoteMenu @create="createNote" />
             <BaseButton
                 variant="ghost"
                 square

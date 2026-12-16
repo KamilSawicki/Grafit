@@ -7,13 +7,14 @@ import NoteHeader from '@/components/notes/NoteHeader.vue';
 import NotePreview from '@/components/notes/NotePreview.vue';
 import NoteToolbar from '@/components/notes/NoteToolbar.vue';
 import RemoteChangeBanner from '@/components/notes/RemoteChangeBanner.vue';
+import TodoEditor from '@/components/notes/TodoEditor.vue';
 import VersionBanner from '@/components/notes/VersionBanner.vue';
 import SegmentedControl from '@/components/ui/SegmentedControl.vue';
 import { useDocumentTitle } from '@/composables/useDocumentTitle';
 import { useScrollSync } from '@/composables/useScrollSync';
 import { t } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
-import { useNotesStore } from '@/stores/notes';
+import { NoteType, useNotesStore } from '@/stores/notes';
 
 const props = defineProps({
     id: {
@@ -38,6 +39,19 @@ const summary = computed(() => notesStore.find(props.id));
 const viewedVersion = computed(() => noteStore.viewedVersion);
 const showEditor = computed(() => viewMode.value !== 'preview' && !viewedVersion.value);
 const showPreview = computed(() => viewMode.value !== 'edit' || viewedVersion.value !== null);
+const isTodo = computed(() => summary.value?.type === NoteType.TODO);
+
+watch(
+    isTodo,
+    (todo, wasTodo) => {
+        if (todo) {
+            viewMode.value = 'preview';
+        } else if (wasTodo) {
+            viewMode.value = 'split';
+        }
+    },
+    { immediate: true },
+);
 
 useDocumentTitle(() => summary.value?.title);
 useScrollSync(editor, preview, () => noteStore.note?.content);
@@ -103,10 +117,16 @@ onUnmounted(() => {
 
         <div class="note-view__panes">
             <NoteEditor v-if="showEditor" ref="editor" />
+            <TodoEditor
+                v-if="showPreview && isTodo && !viewedVersion"
+                ref="preview"
+                :class="{ 'note-view__preview--split': showEditor }"
+            />
             <NotePreview
-                v-if="showPreview"
+                v-else-if="showPreview"
                 ref="preview"
                 :content="viewedVersion?.content ?? noteStore.note.content"
+                :interactive="!viewedVersion"
                 :class="{ 'note-view__preview--split': showEditor }"
             />
         </div>

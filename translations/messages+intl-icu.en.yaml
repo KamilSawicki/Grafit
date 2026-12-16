@@ -467,10 +467,24 @@ side_panel:
         versions: Versions
 sidebar:
     hide: Hide note tree
-    new_root_note: New top-level note
+    new:
+        label: New top-level note
+        more: More options
+        note: Note
+        note_description: A Markdown document at the top level of the tree.
+        todo: To-do list
+        todo_description: A list of tasks to tick off, at the top level of the tree.
     resize: Resize the note tree (double-click restores the default)
     settings: Settings
     tree_label: Note tree
+todo:
+    add: + Add task
+    default_title: New to-do list
+    done: 'Done: {task}'
+    drag: Drag to move the task with its subtasks
+    empty: No tasks yet.
+    hint: Enter adds a task below, Tab and Shift+Tab change its level, Alt+↑ and Alt+↓ move it, Backspace in an empty task deletes it. Drag a task by ⠿ to move it with its subtasks.
+    summary: '{done} of {total, plural, one {# task} other {# tasks}} done'
 unavailable:
     message: Grafit could not load your data. Try again in a moment.
     retry: Try again

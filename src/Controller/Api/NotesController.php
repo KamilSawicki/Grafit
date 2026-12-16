@@ -54,6 +54,7 @@ class NotesController extends AbstractController
             fn (Note $note) => new NoteListItem(
                 (string) $note->id,
                 $note->number,
+                $note->type,
                 $note->title,
                 $note->parent ? (string) $note->parent->id : null,
                 $note->aiAccess,
@@ -80,12 +81,14 @@ class NotesController extends AbstractController
         return $this->json(new NoteDetails(
             (string) $note->id,
             $note->title,
+            $note->type,
             $note->aiAccess,
             $note->version,
             $note->updatedAt,
             $note->updatedBy === null ? null : (string) ($names[$note->updatedBy] ?? $note->updatedBy),
             $note->content,
             $note->css,
+            $note->lastTask(),
             $note->autosave,
             array_map(
                 fn (NoteRevision $revision) => new NoteVersion(
@@ -109,14 +112,16 @@ class NotesController extends AbstractController
         $note->content = $payload->content;
         $note->css = $payload->css;
         $note->aiAccess = $payload->aiAccess;
+        $note->type = $payload->type;
         $note->hash = $note->contentHash();
         $note->parent = $this->findParent($payload->parentId);
+        $note->trackTasks();
 
         $this->em->persist($note);
         $this->revisions->record($note);
         $this->em->flush();
 
-        return $this->json(['note' => $note->id, 'number' => $note->number, 'version' => $note->version], 201);
+        return $this->json(['note' => $note->id, 'number' => $note->number, 'type' => $note->type, 'version' => $note->version], 201);
     }
 
     #[Route('/{id}/edit', requirements: ['id' => '\d+'], methods: ['PUT'])]
@@ -130,6 +135,7 @@ class NotesController extends AbstractController
         $note->css = $payload->css;
         $note->aiAccess = $payload->aiAccess;
         $note->autosave = false;
+        $note->trackTasks($payload->lastTask);
         $hash = $note->contentHash();
 
         if ($hash !== $note->hash) {
@@ -150,6 +156,7 @@ class NotesController extends AbstractController
 
         $note->content = $payload->content;
         $note->autosave = true;
+        $note->trackTasks($payload->lastTask);
         $this->em->flush();
 
         return $this->json(['note' => $note->id, 'version' => $note->version]);

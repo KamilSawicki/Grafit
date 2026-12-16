@@ -5,6 +5,7 @@ import CodeEditor from '@/components/ui/CodeEditor.vue';
 import { COMMANDS, continueList, indent, outdent } from '@/editor/commands';
 import { contextAction, contextToolbar } from '@/editor/contextActions';
 import { imageError, imageMarkdown, uploadErrorMessage } from '@/editor/images';
+import { mapPosition } from '@/editor/tasks';
 import { t } from '@/i18n';
 import { useNoteStore } from '@/stores/note';
 
@@ -36,6 +37,25 @@ function runContextAction(action) {
 watch(
     () => noteStore.note?.id,
     () => (toolbar.value = null),
+);
+
+watch(
+    () => noteStore.note?.content,
+    async (content) => {
+        const element = textarea.value;
+
+        if (!element || document.activeElement !== element || content === undefined || element.value === content) {
+            return;
+        }
+
+        const before = element.value;
+        const [start, end] = [element.selectionStart, element.selectionEnd].map((position) =>
+            mapPosition(before, content, position),
+        );
+
+        await nextTick();
+        element.setSelectionRange(start, end);
+    },
 );
 
 async function apply(change) {

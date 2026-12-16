@@ -47,6 +47,9 @@ share:
 sidebar:
     search:
         placeholder: Szukaj w drzewie…
+todo:
+    placeholder: Zadanie…
+    text: Treść zadania
 user:
     login:
         label: Login

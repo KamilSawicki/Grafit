@@ -1,13 +1,13 @@
 <script setup>
 import { computed, onUnmounted, ref, useTemplateRef, watchEffect, watchPostEffect } from 'vue';
-import { useRouter } from 'vue-router';
+import { useNoteLinks } from '@/composables/useNoteLinks';
 import { useTheme } from '@/composables/useTheme';
 import { renderMarkdown } from '@/markdown';
 import { renderDiagrams } from '@/markdown/diagrams';
 import { useNoteStore } from '@/stores/note';
-import { useNotesStore } from '@/stores/notes';
+import { NoteType, useNotesStore } from '@/stores/notes';
 import { useStylesStore } from '@/stores/styles';
-import { noteRoute } from '@/utils/noteKey';
+import { taskKey as taskKeyOf } from '@/utils/noteKey';
 import { scopeCss } from '@/utils/scopeCss';
 
 const props = defineProps({
@@ -15,15 +15,20 @@ const props = defineProps({
         type: String,
         required: true,
     },
+    interactive: {
+        type: Boolean,
+        default: false,
+    },
 });
 
-const router = useRouter();
 const noteStore = useNoteStore();
 const notesStore = useNotesStore();
 const stylesStore = useStylesStore();
 
 const element = useTemplateRef('element');
-const html = computed(() => renderMarkdown(props.content, { noteLink, sourceLines: true }));
+const html = computed(() =>
+    renderMarkdown(props.content, { noteLink, taskKey, interactiveTasks: props.interactive, sourceLines: true }),
+);
 
 const { theme } = useTheme();
 const darkScheme = window.matchMedia('(prefers-color-scheme: dark)');
@@ -37,21 +42,20 @@ watchPostEffect(() => {
     renderDiagrams(element.value, { dark: dark.value });
 });
 
-function noteLink(number) {
-    const note = notesStore.findByNumber(number);
+const { noteLink, openNoteLink } = useNoteLinks();
 
-    return note ? router.resolve(noteRoute(note)).href : null;
+function taskKey(number) {
+    const note = notesStore.find(noteStore.note?.id);
+
+    return note?.type === NoteType.TODO ? taskKeyOf(note, number) : null;
 }
 
-function openNoteLink(event) {
-    const link = event.target.closest('a[data-note-key]');
+function onChange(event) {
+    const checkbox = event.target.closest('input.task-checkbox');
 
-    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-        return;
+    if (checkbox && props.interactive) {
+        noteStore.toggleTask(Number(checkbox.dataset.taskLine));
     }
-
-    event.preventDefault();
-    router.push({ name: 'note', params: { key: link.dataset.noteKey } });
 }
 
 const previewId = crypto.randomUUID();
@@ -78,7 +82,7 @@ onUnmounted(() => {
 <template>
     <div ref="element" class="note-preview" :data-preview="previewId">
         <!-- eslint-disable-next-line vue/no-v-html -- markdown-it escapes HTML in the content (html: false). -->
-        <article class="note" @click="openNoteLink" v-html="html" />
+        <article class="note" @click="openNoteLink" @change="onChange" v-html="html" />
     </div>
 </template>
 

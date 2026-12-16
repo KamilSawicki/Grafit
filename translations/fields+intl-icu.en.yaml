@@ -47,6 +47,9 @@ share:
 sidebar:
     search:
         placeholder: Search the tree…
+todo:
+    placeholder: Task…
+    text: Task text
 user:
     login:
         label: Login

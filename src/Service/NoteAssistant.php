@@ -221,7 +221,7 @@ final class NoteAssistant
             The conversation is attached to the note {$note->key()} "{$note->title}" with AI access mode "{$note->aiAccess->value}"; it is the subject of the questions unless the user says otherwise.
             {$context}
 
-            Use the tools to list, search, read, create and update notes; notes are identified by keys such as N-12.
+            Use the tools to list, search, read, create and update notes; notes are identified by keys such as N-12 and to-do lists by keys such as T-12, whose tasks have keys such as T-12-3.
             Notes in access mode "read" cannot be changed, and notes the user has hidden from AI are not available.
             Each piece of sensitive data is replaced by a 32-character placeholder: do not guess the value and keep placeholders unchanged when you update a note.
             For small changes use append_to_note to add text at the end and replace_in_note to change a fragment; send the whole content with update_note only to rewrite most of a note.

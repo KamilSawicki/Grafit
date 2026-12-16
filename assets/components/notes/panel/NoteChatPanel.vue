@@ -1,18 +1,14 @@
 <script setup>
 import { computed, nextTick, ref, useTemplateRef, watch } from 'vue';
-import { useRouter } from 'vue-router';
 import BaseButton from '@/components/ui/BaseButton.vue';
 import ConfirmDialog from '@/components/ui/ConfirmDialog.vue';
+import { useNoteLinks } from '@/composables/useNoteLinks';
 import { renderMarkdown } from '@/markdown';
 import { useAssistantStore } from '@/stores/assistant';
 import { useNoteStore } from '@/stores/note';
-import { useNotesStore } from '@/stores/notes';
-import { noteRoute } from '@/utils/noteKey';
 
-const router = useRouter();
 const assistant = useAssistantStore();
 const noteStore = useNoteStore();
-const notesStore = useNotesStore();
 
 const draft = ref('');
 const isClearing = ref(false);
@@ -40,22 +36,7 @@ watch(
     { immediate: true },
 );
 
-function noteLink(number) {
-    const note = notesStore.findByNumber(number);
-
-    return note ? router.resolve(noteRoute(note)).href : null;
-}
-
-function openNoteLink(event) {
-    const link = event.target.closest('a[data-note-key]');
-
-    if (!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
-        return;
-    }
-
-    event.preventDefault();
-    router.push({ name: 'note', params: { key: link.dataset.noteKey } });
-}
+const { noteLink, openNoteLink } = useNoteLinks();
 
 async function send() {
     const message = draft.value.trim();

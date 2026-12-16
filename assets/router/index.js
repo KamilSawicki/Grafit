@@ -3,7 +3,7 @@ import NotesLayout from '@/layouts/NotesLayout.vue';
 import HomeView from '@/views/HomeView.vue';
 import { useNotesStore } from '@/stores/notes';
 import { useUserStore } from '@/stores/user';
-import { noteRoute, parseNoteKey } from '@/utils/noteKey';
+import { noteRoute } from '@/utils/noteKey';
 
 const router = createRouter({
     history: createWebHistory('/app/'),
@@ -18,11 +18,11 @@ const router = createRouter({
                     component: HomeView,
                 },
                 {
-                    path: 'notes/:key(N-\\d+)',
+                    path: 'notes/:key([NT]-\\d+)',
                     name: 'note',
                     component: () => import('@/views/NoteView.vue'),
                     props: (route) => ({
-                        id: useNotesStore().findByNumber(parseNoteKey(route.params.key))?.id ?? '',
+                        id: useNotesStore().findByKey(route.params.key)?.id ?? '',
                     }),
                 },
                 {

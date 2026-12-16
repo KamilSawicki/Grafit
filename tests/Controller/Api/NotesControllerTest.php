@@ -84,6 +84,42 @@ final class NotesControllerTest extends WebTestCase
         self::assertSame(['Third', 'Second'], array_column($versions, 'content'));
     }
 
+    public function testTodoListKeepsTaskCounterThatNeverDecreases(): void
+    {
+        $client = static::createClient();
+        $em = static::getContainer()->get(EntityManagerInterface::class);
+        $this->purge($em);
+        $client->loginUser($this->createUser($em, 'notes-test'));
+
+        $client->jsonRequest('POST', '/api/note/create', ['title' => 'Shopping', 'content' => '', 'type' => 'todo']);
+        self::assertResponseStatusCodeSame(201);
+        $created = json_decode((string) $client->getResponse()->getContent(), true);
+        self::assertSame('todo', $created['type']);
+        $id = $created['note'];
+
+        self::assertSame(['todo', 0], $this->typeAndLastTask($client, $id));
+
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Shopping', 'content' => "- [ ]{1} Bread\n- [x]{2} Milk", 'lastTask' => 3]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['todo', 3], $this->typeAndLastTask($client, $id));
+
+        $client->jsonRequest('PUT', "/api/note/$id/autosave", ['content' => "- [ ]{1} Bread\n- [ ]{5} Eggs"]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['todo', 5], $this->typeAndLastTask($client, $id));
+
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Shopping', 'content' => '- [ ]{1} Bread', 'lastTask' => 1]);
+        self::assertResponseIsSuccessful();
+        self::assertSame(['todo', 5], $this->typeAndLastTask($client, $id));
+
+        $em->clear();
+        self::assertSame('T-1', $em->find(Note::class, $id)->key());
+
+        $client->jsonRequest('POST', '/api/note/create', ['title' => 'Plan', 'content' => '', 'type' => 'list']);
+        self::assertResponseStatusCodeSame(422);
+        $client->jsonRequest('PUT', "/api/note/$id/edit", ['title' => 'Shopping', 'content' => '', 'lastTask' => -1]);
+        self::assertResponseStatusCodeSame(422);
+    }
+
     public function testListReturnsOnlyOwnNotes(): void
     {
         $client = static::createClient();
@@ -104,8 +140,8 @@ final class NotesControllerTest extends WebTestCase
 
         self::assertResponseIsSuccessful();
         self::assertSame([
-            ['id' => (string) $parentId, 'number' => 1, 'title' => 'Parent', 'parentId' => null, 'aiAccess' => 'full', 'version' => 1],
-            ['id' => (string) $childId, 'number' => 2, 'title' => 'Child', 'parentId' => (string) $parentId, 'aiAccess' => 'full', 'version' => 1],
+            ['id' => (string) $parentId, 'number' => 1, 'type' => 'note', 'title' => 'Parent', 'parentId' => null, 'aiAccess' => 'full', 'version' => 1],
+            ['id' => (string) $childId, 'number' => 2, 'type' => 'note', 'title' => 'Child', 'parentId' => (string) $parentId, 'aiAccess' => 'full', 'version' => 1],
         ], json_decode((string) $client->getResponse()->getContent(), true));
     }
 
@@ -392,6 +428,17 @@ final class NotesControllerTest extends WebTestCase
     /**
      * @return list<string>
      */
+    /**
+     * @return array{string, int}
+     */
+    private function typeAndLastTask(KernelBrowser $client, int $id): array
+    {
+        $client->jsonRequest('GET', "/api/note/$id");
+        $note = json_decode((string) $client->getResponse()->getContent(), true);
+
+        return [$note['type'], $note['lastTask']];
+    }
+
     private function relatedIds(KernelBrowser $client, int $id): array
     {
         $client->jsonRequest('GET', "/api/note/$id");

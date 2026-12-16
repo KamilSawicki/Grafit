@@ -9,6 +9,7 @@ use App\Entity\Utils\TimestamptableInterface;
 use App\Entity\Utils\UserFk;
 use App\Entity\Utils\UserFkInterface;
 use App\Enum\AiAccess;
+use App\Enum\NoteType;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Doctrine\Common\Collections\ArrayCollection;
@@ -21,7 +22,8 @@ class Note implements AuditableInterface, TimestamptableInterface, UserFkInterfa
 {
     use Timestamptable, Auditable, UserFk;
 
-    public const string KEY_PREFIX = 'N-';
+    public const string KEY_PATTERN = '/^([NT]-)([1-9]\d*)$/';
+    public const string TASK_NUMBER_PATTERN = '/\[[ xX]?\]\{([1-9]\d*)\}/';
 
     #[ORM\Column]
     #[ORM\Id]
@@ -30,6 +32,15 @@ class Note implements AuditableInterface, TimestamptableInterface, UserFkInterfa
 
     #[ORM\Column]
     public int $number;
+
+    #[ORM\Column(enumType: NoteType::class, options: ['default' => 'note'])]
+    public NoteType $type = NoteType::Note;
+
+    /**
+     * @var array{lastTask?: int}
+     */
+    #[ORM\Column(type: Types::JSON, options: ['jsonb' => true, 'default' => '{}'])]
+    private array $params = [];
 
     #[ORM\ManyToOne(inversedBy: 'subs')]
     #[ORM\JoinColumn(onDelete: 'CASCADE')]
@@ -78,7 +89,41 @@ class Note implements AuditableInterface, TimestamptableInterface, UserFkInterfa
 
     public function key(): string
     {
-        return self::KEY_PREFIX.$this->number;
+        return $this->type->keyPrefix().$this->number;
+    }
+
+    public function lastTask(): int
+    {
+        return $this->params['lastTask'] ?? 0;
+    }
+
+    public function nextTaskNumber(): int
+    {
+        $this->params['lastTask'] = $this->lastTask() + 1;
+
+        return $this->params['lastTask'];
+    }
+
+    /**
+     * Raises the task counter to the number reported by the editor or the highest task number in the content, never lowering it.
+     */
+    public function trackTasks(int $reported = 0): void
+    {
+        $lastTask = max([$this->lastTask(), $reported, ...self::taskNumbers($this->content)]);
+
+        if ($lastTask !== $this->lastTask()) {
+            $this->params['lastTask'] = $lastTask;
+        }
+    }
+
+    /**
+     * @return list<int>
+     */
+    public static function taskNumbers(string $content): array
+    {
+        preg_match_all(self::TASK_NUMBER_PATTERN, $content, $matches);
+
+        return array_map(intval(...), $matches[1]);
     }
 
     public function contentHash(): string
