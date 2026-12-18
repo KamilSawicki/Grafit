@@ -4,6 +4,25 @@
 # a silnik kontenerów może go zrestartować.
 set -eu
 
+fail() {
+    echo "entrypoint: $1" >&2
+    exit 1
+}
+
+if [ -n "${APP_SECRET_FILE:-}" ]; then
+    [ -z "${APP_SECRET:-}" ] || fail "ustaw APP_SECRET albo APP_SECRET_FILE, nie obie zmienne"
+    [ -r "$APP_SECRET_FILE" ] || fail "nie można odczytać pliku APP_SECRET_FILE ($APP_SECRET_FILE)"
+    APP_SECRET=$(cat "$APP_SECRET_FILE")
+    export APP_SECRET
+fi
+
+if [ "${APP_ENV:-}" = prod ]; then
+    dev_secret=$(sed -n 's/^APP_SECRET=//p' .env.dev 2>/dev/null || true)
+    [ -n "${APP_SECRET:-}" ] || fail "brak sekretu aplikacji: ustaw APP_SECRET albo APP_SECRET_FILE"
+    [ "${#APP_SECRET}" -ge 32 ] || fail "sekret aplikacji musi mieć co najmniej 32 znaki"
+    [ "$APP_SECRET" != "$dev_secret" ] || fail "sekret aplikacji jest wartością deweloperską z .env.dev"
+fi
+
 if [ "$#" -gt 0 ]; then
     exec "$@"
 fi
