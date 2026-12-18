@@ -15,7 +15,7 @@ class NotePage
     public function __construct(
         private readonly Environment $twig,
         private readonly FrontendTranslations $translations,
-        #[Autowire(env: 'PDF_RENDER_ASSET_ORIGINS')]
+        #[Autowire(env: 'ASSET_ORIGINS')]
         private readonly string $assetOrigins,
     ) {}
 
