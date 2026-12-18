@@ -54,6 +54,29 @@ final class AnonymizerTest extends TestCase
         self::assertSame("New PIN next to #[hidden](1234)(card PIN), router #[hidden](s3cr3t)(router password).\nUnknown: $unknown", $restored);
     }
 
+    public function testRestoresTagsCopiedFromOtherContents(): void
+    {
+        $anonymizer = new Anonymizer(self::SECRET);
+        $source = 'Wi-Fi: #[hidden](wifi-pass)(Wi-Fi password)';
+        $wifi = $anonymizer->anonymize($source)->content;
+        [$router] = array_keys($anonymizer->anonymize(self::NOTE)->hidden);
+
+        $restored = $anonymizer->deanonymize("Router $router, $wifi", self::NOTE, $source);
+
+        self::assertSame('Router #[hidden](s3cr3t)(router password), Wi-Fi: #[hidden](wifi-pass)(Wi-Fi password)', $restored);
+    }
+
+    public function testListsPlaceholdersWithoutSource(): void
+    {
+        $anonymizer = new Anonymizer(self::SECRET);
+        [$router] = array_keys($anonymizer->anonymize(self::NOTE)->hidden);
+        $unknown = self::placeholder('#[hidden](other)(not in this note)');
+        $sha256 = hash('sha256', 'x');
+
+        self::assertSame([$unknown], $anonymizer->unresolved("$router, $unknown, $unknown, $sha256, ".strtoupper($unknown), self::NOTE));
+        self::assertSame([$router], $anonymizer->unresolved("Router $router"));
+    }
+
     public function testRoundTripRestoresTheNote(): void
     {
         $anonymizer = new Anonymizer(self::SECRET);

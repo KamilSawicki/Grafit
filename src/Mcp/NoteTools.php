@@ -22,6 +22,8 @@ final class NoteTools
 {
     private const int SNIPPET_RADIUS = 80;
     private const string KEY_SCHEMA = '^[NT]-[0-9]+$';
+    private const string SOURCES = ' To copy sensitive data from other notes, put their placeholders in the text and list those notes in "sources"; a placeholder from a note not listed there is refused.';
+    private const string SOURCES_SCHEMA = 'Keys of other notes whose sensitive data placeholders occur in the text, e.g. ["N-3"]; their values are copied from those notes.';
     private const string TASK_SYNTAX = 'A to-do list (key T-12) keeps its tasks in the content as list items "- [ ]{3} text" (open) or "- [x]{3} text" (done), nested by indentation; {3} is the task number, so the task key is T-12-3. Keep the {n} markers unchanged, never add or renumber them: add tasks with add_task and tick them with set_task_done.';
 
     public function __construct(
@@ -102,7 +104,7 @@ final class NoteTools
     /**
      * @return array<string, mixed>
      */
-    #[McpTool(name: 'create_note', title: 'Create note', description: 'Creates a new note or to-do list with access mode "full", at the top level or under a note or to-do list with access mode "full". Sensitive data can be written as #[hidden](value)(description). Saves the first version. Returns it as read_note does. '.self::TASK_SYNTAX.' Create a to-do list without tasks, then add them with add_task.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false))]
+    #[McpTool(name: 'create_note', title: 'Create note', description: 'Creates a new note or to-do list with access mode "full", at the top level or under a note or to-do list with access mode "full". Sensitive data can be written as #[hidden](value)(description).'.self::SOURCES.' Saves the first version. Returns it as read_note does. '.self::TASK_SYNTAX.' Create a to-do list without tasks, then add them with add_task.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false))]
     public function createNote(
         #[Schema(description: 'Title of the note.', minLength: 1, maxLength: 255)]
         string $title,
@@ -112,12 +114,14 @@ final class NoteTools
         ?string $parent = null,
         #[Schema(description: 'Type: "note" (default) or "todo" for a to-do list.', enum: ['note', 'todo'])]
         string $type = 'note',
+        #[Schema(description: self::SOURCES_SCHEMA, items: ['type' => 'string', 'pattern' => self::KEY_SCHEMA])]
+        array $sources = [],
     ): array {
         $note = new Note();
         $note->user = $this->user();
         $note->type = NoteType::tryFrom($type) ?? throw new ToolCallException('The type must be "note" or "todo".');
         $note->title = $this->validTitle($title);
-        $note->content = $content;
+        $note->content = $this->restore($content, '', $sources);
         $this->checkTaskNumbers($note, $content);
 
         if ($parent !== null) {
@@ -140,7 +144,7 @@ final class NoteTools
     /**
      * @return array<string, mixed>
      */
-    #[McpTool(name: 'update_note', title: 'Update note', description: 'Replaces the title and/or the whole Markdown content of a note with access mode "full". Send the content in the form read_note returned it: each placeholder of sensitive data left in place keeps its value, a removed placeholder deletes that value. New sensitive data can be written as #[hidden](value)(description). Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Pass the version read_note returned so that the update is refused if the note was changed in the meantime. Returns the note as read_note does. In a to-do list keep the {n} task markers unchanged.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
+    #[McpTool(name: 'update_note', title: 'Update note', description: 'Replaces the title and/or the whole Markdown content of a note with access mode "full". Send the content in the form read_note returned it: each placeholder of sensitive data left in place keeps its value, a removed placeholder deletes that value. New sensitive data can be written as #[hidden](value)(description).'.self::SOURCES.' Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Pass the version read_note returned so that the update is refused if the note was changed in the meantime. Returns the note as read_note does. In a to-do list keep the {n} task markers unchanged.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
     public function updateNote(
         #[Schema(description: 'Key of the note or to-do list, e.g. N-12 or T-12.', pattern: self::KEY_SCHEMA)]
         string $key,
@@ -150,6 +154,8 @@ final class NoteTools
         ?string $content = null,
         #[Schema(description: 'Note version returned by read_note; the update is refused if the note has changed since. Omit to update without checking.', minimum: 1)]
         ?int $version = null,
+        #[Schema(description: self::SOURCES_SCHEMA, items: ['type' => 'string', 'pattern' => self::KEY_SCHEMA])]
+        array $sources = [],
     ): array {
         $note = $this->editableNote($key);
 
@@ -163,7 +169,7 @@ final class NoteTools
             $note->title = $this->validTitle($title);
         }
 
-        $this->save($note, $content);
+        $this->save($note, $content, $sources);
 
         return $this->readNote($key);
     }
@@ -171,7 +177,7 @@ final class NoteTools
     /**
      * @return array{key: string, title: string, version: int}
      */
-    #[McpTool(name: 'append_to_note', title: 'Append to note', description: 'Adds text at the end of a note with access mode "full", on a new line, without sending the whole content: use it to add a line, a list item or a section; add tasks to a to-do list with add_task instead. Placeholders of sensitive data in the text are kept, new sensitive data can be written as #[hidden](value)(description). Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false))]
+    #[McpTool(name: 'append_to_note', title: 'Append to note', description: 'Adds text at the end of a note with access mode "full", on a new line, without sending the whole content: use it to add a line, a list item or a section; add tasks to a to-do list with add_task instead. Placeholders of sensitive data in the text are kept, new sensitive data can be written as #[hidden](value)(description).'.self::SOURCES.' Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false))]
     public function appendToNote(
         #[Schema(description: 'Key of the note or to-do list, e.g. N-12 or T-12.', pattern: self::KEY_SCHEMA)]
         string $key,
@@ -179,6 +185,8 @@ final class NoteTools
         string $text,
         #[Schema(description: 'Note version returned by read_note; the change is refused if the note has changed since. Omit to append without checking.', minimum: 1)]
         ?int $version = null,
+        #[Schema(description: self::SOURCES_SCHEMA, items: ['type' => 'string', 'pattern' => self::KEY_SCHEMA])]
+        array $sources = [],
     ): array {
         $note = $this->editableNote($key);
 
@@ -188,7 +196,7 @@ final class NoteTools
 
         $this->checkVersion($note, $version);
         $content = $this->anonymizer->anonymize($note->content)->content;
-        $this->save($note, $content === '' || str_ends_with($content, "\n") ? $content.$text : $content."\n".$text);
+        $this->save($note, $content === '' || str_ends_with($content, "\n") ? $content.$text : $content."\n".$text, $sources);
 
         return $this->changed($note);
     }
@@ -196,7 +204,7 @@ final class NoteTools
     /**
      * @return array{key: string, title: string, version: int}
      */
-    #[McpTool(name: 'replace_in_note', title: 'Replace in note', description: 'Replaces one fragment of a note with access mode "full" without sending the whole content: use it to fix or change a word, a line or a paragraph. In a to-do list keep the {n} task markers unchanged. The fragment is matched exactly, including placeholders of sensitive data, and must occur in the content once; add surrounding text to make it unique. New sensitive data can be written as #[hidden](value)(description). Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
+    #[McpTool(name: 'replace_in_note', title: 'Replace in note', description: 'Replaces one fragment of a note with access mode "full" without sending the whole content: use it to fix or change a word, a line or a paragraph. In a to-do list keep the {n} task markers unchanged. The fragment is matched exactly, including placeholders of sensitive data, and must occur in the content once; add surrounding text to make it unique. New sensitive data can be written as #[hidden](value)(description).'.self::SOURCES.' Saves a new version of the note, or updates the last one if this agent saved it within the last 5 minutes. Returns the key, title and new version of the note.', annotations: new ToolAnnotations(readOnlyHint: false, destructiveHint: true, idempotentHint: false, openWorldHint: false))]
     public function replaceInNote(
         #[Schema(description: 'Key of the note or to-do list, e.g. N-12 or T-12.', pattern: self::KEY_SCHEMA)]
         string $key,
@@ -206,6 +214,8 @@ final class NoteTools
         string $replace,
         #[Schema(description: 'Note version returned by read_note; the change is refused if the note has changed since. Omit to replace without checking.', minimum: 1)]
         ?int $version = null,
+        #[Schema(description: self::SOURCES_SCHEMA, items: ['type' => 'string', 'pattern' => self::KEY_SCHEMA])]
+        array $sources = [],
     ): array {
         $note = $this->editableNote($key);
 
@@ -224,7 +234,7 @@ final class NoteTools
         }
 
         $position = strpos($content, $find);
-        $this->save($note, substr_replace($content, $replace, $position, \strlen($find)));
+        $this->save($note, substr_replace($content, $replace, $position, \strlen($find)), $sources);
 
         return $this->changed($note);
     }
@@ -345,12 +355,14 @@ final class NoteTools
 
     /**
      * Saves the note as a new version, with the content given in the anonymized form.
+     *
+     * @param list<string> $sources keys of other notes whose sensitive data the content copies
      */
-    private function save(Note $note, ?string $content): void
+    private function save(Note $note, ?string $content, array $sources = []): void
     {
         if ($content !== null) {
             $this->checkTaskNumbers($note, $content, $this->anonymizer->anonymize($note->content)->content);
-            $note->content = $this->anonymizer->deanonymize($content, $note->content);
+            $note->content = $this->restore($content, $note->content, $sources);
             $note->autosave = false;
             $note->trackTasks();
         }
@@ -363,6 +375,36 @@ final class NoteTools
         } catch (OptimisticLockException) {
             throw $this->conflict($note->key());
         }
+    }
+
+    /**
+     * Turns content in the anonymized form back into note content, refusing placeholders whose source is unknown.
+     *
+     * @param list<string> $sources
+     */
+    private function restore(string $content, string $previous, array $sources): string
+    {
+        $sourceContents = [$previous, ...$this->sourceContents($sources)];
+        $unresolved = array_diff($this->anonymizer->unresolved($content, ...$sourceContents), $this->anonymizer->unresolved($previous));
+
+        if ($unresolved !== []) {
+            throw new ToolCallException(\sprintf('Placeholder %s has no source. List the note it comes from in "sources"; a placeholder of sensitive data that has been changed or deleted cannot be used.', reset($unresolved)));
+        }
+
+        return $this->anonymizer->deanonymize($content, ...$sourceContents);
+    }
+
+    /**
+     * @param list<string> $sources
+     *
+     * @return list<string>
+     */
+    private function sourceContents(array $sources): array
+    {
+        return array_map(
+            fn (string $key) => ($this->findVisible($key) ?? throw new ToolCallException(\sprintf('Source note %s does not exist or is not available to the AI agent.', $key)))->content,
+            array_values(array_unique($sources)),
+        );
     }
 
     /**

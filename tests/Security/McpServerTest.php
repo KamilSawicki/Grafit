@@ -181,6 +181,67 @@ final class McpServerTest extends WebTestCase
         self::assertSame([$client], array_column($revisions, 'createdBy'));
     }
 
+    public function testCopiesHiddenValuesFromSourceNotes(): void
+    {
+        $owner = $this->createUser('mcp-owner');
+        $this->browser->loginUser($owner);
+        $this->createNote('Router', 'Password: #[hidden](s3cr3t)(router password)', aiAccess: 'read');
+        $this->createNote('Card', 'PIN: #[hidden](1234)(card PIN)');
+        $this->createNote('Vault', 'Key: #[hidden](vault-key)(vault key)', aiAccess: 'deny');
+        $this->connect($owner);
+        [$password] = array_keys($this->tool('read_note', ['key' => 'N-1'])['hidden']);
+        [$pin] = array_keys($this->tool('read_note', ['key' => 'N-2'])['hidden']);
+
+        $created = $this->tool('create_note', ['title' => 'Home', 'content' => "Router: $password", 'sources' => ['N-1']]);
+        self::assertSame([$password => 'router password'], $created['hidden']);
+
+        $this->tool('append_to_note', ['key' => 'N-4', 'text' => "PIN: $pin", 'sources' => ['N-2']]);
+        $this->tool('replace_in_note', ['key' => 'N-4', 'find' => 'PIN', 'replace' => "Old PIN $pin, PIN", 'sources' => ['N-2', 'N-2']]);
+        $this->tool('update_note', ['key' => 'N-2', 'content' => "PIN: $pin\nRouter: $password", 'sources' => ['N-1']]);
+
+        $error = $this->call('tools/call', ['name' => 'create_note', 'arguments' => ['title' => 'Leak', 'content' => 'x', 'sources' => ['N-3']]])['result'];
+        self::assertTrue($error['isError']);
+        self::assertSame('Source note N-3 does not exist or is not available to the AI agent.', $error['content'][0]['text']);
+
+        $stale = static::getContainer()->get(Anonymizer::class)->anonymize('#[hidden](0000)(card PIN)')->content;
+        $unsourced = 'Placeholder %s has no source. List the note it comes from in "sources"; a placeholder of sensitive data that has been changed or deleted cannot be used.';
+        foreach ([
+            ['create_note', ['title' => 'Copy', 'content' => "PIN: $pin"]],
+            ['update_note', ['key' => 'N-4', 'content' => "PIN: $pin, $stale", 'sources' => ['N-2']]],
+            ['append_to_note', ['key' => 'N-4', 'text' => "Again $stale", 'sources' => ['N-2']]],
+            ['replace_in_note', ['key' => 'N-4', 'find' => 'Router', 'replace' => "PIN $stale"]],
+        ] as [$name, $arguments]) {
+            $error = $this->call('tools/call', ['name' => $name, 'arguments' => $arguments])['result'];
+            self::assertTrue($error['isError'], $name);
+            self::assertSame(\sprintf($unsourced, $name === 'create_note' ? $pin : $stale), $error['content'][0]['text'], $name);
+        }
+
+        $this->em->clear();
+        $notes = $this->em->getRepository(Note::class)->findBy(['user' => $owner->getId()], ['number' => 'ASC']);
+        self::assertSame([
+            'Password: #[hidden](s3cr3t)(router password)',
+            "PIN: #[hidden](1234)(card PIN)\nRouter: #[hidden](s3cr3t)(router password)",
+            'Key: #[hidden](vault-key)(vault key)',
+            "Router: #[hidden](s3cr3t)(router password)\nOld PIN #[hidden](1234)(card PIN), PIN: #[hidden](1234)(card PIN)",
+        ], array_column($notes, 'content'));
+    }
+
+    public function testKeepsHashesAlreadyInTheNote(): void
+    {
+        $owner = $this->createUser('mcp-owner');
+        $this->browser->loginUser($owner);
+        $hash = md5('release.tar.gz');
+        $this->createNote('Release', "Checksum: $hash");
+        $this->connect($owner);
+
+        $this->tool('append_to_note', ['key' => 'N-1', 'text' => "Verified: $hash"]);
+
+        $error = $this->call('tools/call', ['name' => 'append_to_note', 'arguments' => ['key' => 'N-1', 'text' => md5('other')]])['result'];
+        self::assertTrue($error['isError']);
+        $this->em->clear();
+        self::assertSame("Checksum: $hash\nVerified: $hash", $this->em->getRepository(Note::class)->findOneBy(['user' => $owner->getId()])->content);
+    }
+
     public function testManagesTasksOfTodoLists(): void
     {
         $owner = $this->createUser('mcp-owner');
